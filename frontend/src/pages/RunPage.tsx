@@ -1,0 +1,144 @@
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { ArrowLeft, Clock, Cpu, FileText, History, Radio } from 'lucide-react'
+import { lazy, Suspense, useEffect, useState } from 'react'
+import { Link, useParams } from 'react-router-dom'
+import { AuditTimeline } from '@/components/AuditTimeline'
+import { DecisionCard } from '@/components/DecisionCard'
+import { SectionHeader } from '@/components/Meters'
+import { PipelineStepper } from '@/components/PipelineStepper'
+import { STAGES } from '@/components/stages'
+import { ScannerVisual } from '@/components/ScannerVisual'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { api } from '@/lib/api'
+import { DECISION_META, ms } from '@/lib/format'
+import { useRunStream } from '@/lib/sse'
+import type { Decision, StageKey } from '@/lib/types'
+import type { ScanMode } from '@/three/ScannerScene'
+
+const PdfPreview = lazy(() => import('@/components/PdfPreview'))
+
+function modeFor(current: StageKey | null, completed: boolean): ScanMode {
+  if (completed) return 'decided'
+  switch (current) {
+    case 'ingest':
+    case 'extract':
+      return 'extracting'
+    case 'verify':
+    case 'normalize':
+      return 'verifying'
+    case null:
+      return 'idle'
+    default:
+      return 'matching'
+  }
+}
+
+export function RunPage() {
+  const runId = Number(useParams().id)
+  const qc = useQueryClient()
+  const stream = useRunStream(runId)
+  const { data: detail } = useQuery({
+    queryKey: ['run', runId],
+    queryFn: () => api.run(runId),
+    refetchInterval: (q) => (q.state.data?.run.status === 'completed' ? false : 1500),
+  })
+
+  // the first snapshot tells us whether this is a live run or a replay of a finished one
+  const [replay, setReplay] = useState<boolean | null>(null)
+  useEffect(() => {
+    if (detail && replay === null) setReplay(detail.run.status === 'completed')
+  }, [detail, replay])
+
+  useEffect(() => {
+    if (stream.completed) {
+      qc.invalidateQueries({ queryKey: ['run', runId] })
+      qc.invalidateQueries({ queryKey: ['stats'] })
+      qc.invalidateQueries({ queryKey: ['queue'] })
+      qc.invalidateQueries({ queryKey: ['pos'] })
+    }
+  }, [stream.completed, qc, runId])
+
+  const decision = (stream.decision ?? detail?.run.decision) as Decision | null
+  const mode = modeFor(stream.current, stream.completed)
+  const currentLabel = stream.current ? `${STAGES.find((s) => s.key === stream.current)?.label ?? ''} in progress…` : 'Queued…'
+  const run = detail?.run
+
+  return (
+    <div>
+      <div className="mb-5 flex flex-wrap items-center justify-between gap-4">
+        <div className="flex min-w-0 items-center gap-3">
+          <Link to="/dashboard" className="grid size-11 place-items-center rounded-full bg-ink-850 text-ink-300 ring-1 ring-white/[0.07] hover:text-white" aria-label="Back to dashboard">
+            <ArrowLeft className="size-4" />
+          </Link>
+          <div className="min-w-0">
+            <div className="flex items-center gap-2">
+              <h1 className="truncate text-[32px] font-light tracking-tight">{run?.vendor_name ?? run?.file_name ?? `Run #${runId}`}</h1>
+              {run?.scenario_id && <span className="rounded-md bg-white/[0.06] px-1.5 py-0.5 font-mono text-[11px] text-ink-300">{run.scenario_id}</span>}
+            </div>
+            <p className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[12.5px] text-ink-400">
+              <span>Run #{runId}</span>
+              {run?.invoice_no && <span className="inline-flex items-center gap-1"><FileText className="size-3" />{run.invoice_no}</span>}
+              {run?.extractor_used && <span className="inline-flex items-center gap-1"><Cpu className="size-3" />{run.extractor_used}</span>}
+              {run?.duration_ms != null && <span className="inline-flex items-center gap-1"><Clock className="size-3" />{ms(run.duration_ms)}</span>}
+            </p>
+          </div>
+        </div>
+        <div className="flex items-center gap-2 text-[12px]">
+          {stream.completed ? (
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-white/5 px-3 py-1 text-ink-300">
+              <History className="size-3.5" /> {replay ? 'Replayed from event log' : 'Completed'}
+            </span>
+          ) : (
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-accent/10 px-3 py-1 font-medium text-accent">
+              <Radio className="size-3.5 animate-pulse" /> Live
+            </span>
+          )}
+          {stream.error && !stream.completed && <span className="text-note">{stream.error}</span>}
+        </div>
+      </div>
+
+      <Tabs defaultValue="run">
+        <TabsList className="mb-5">
+          <TabsTrigger value="run">Live run</TabsTrigger>
+          <TabsTrigger value="audit">Audit timeline <span className="ml-1 text-ink-500 tnum">{stream.events.length}</span></TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="run" className="focus-visible:outline-none">
+          <div className="grid gap-5 xl:grid-cols-[minmax(0,0.95fr)_minmax(0,1.15fr)_minmax(0,1.05fr)]">
+            <section className="glass flex h-[calc(100vh-190px)] min-h-[520px] flex-col p-4 xl:sticky xl:top-20">
+              <Suspense fallback={<div className="h-full animate-pulse rounded-xl bg-white/[0.03]" />}>
+                <PdfPreview url={`/api/runs/${runId}/file`} fileName={run?.file_name ?? 'invoice.pdf'} />
+              </Suspense>
+            </section>
+
+            <section className="glass p-6">
+              <SectionHeader index={2} title="Pipeline" right={<span className="text-[12px] text-ink-500">Click a step to see what happened</span>} />
+              <PipelineStepper stream={stream} />
+            </section>
+
+            <section className="space-y-4">
+              <div className="glass relative h-[220px] overflow-hidden">
+                <div className="pointer-events-none absolute inset-x-0 bottom-0 h-2/3 bg-[radial-gradient(60%_80%_at_50%_100%,rgb(133_56_253/0.3),transparent_70%)]" />
+                <ScannerVisual mode={mode} decisionColor={decision ? DECISION_META[decision].color : undefined} className="absolute inset-0" />
+                <div className="pointer-events-none absolute left-4 top-3 text-[11px] font-medium uppercase tracking-[0.14em] text-ink-500">
+                  {mode === 'decided' ? 'Decided' : mode === 'idle' ? 'Waiting' : mode === 'extracting' ? 'Reading document' : mode === 'verifying' ? 'Verifying extraction' : 'Matching against POs & history'}
+                </div>
+              </div>
+              <DecisionCard detail={stream.completed ? detail : undefined} pendingLabel={currentLabel} />
+            </section>
+          </div>
+        </TabsContent>
+
+        <TabsContent value="audit" className="focus-visible:outline-none">
+          <div className="glass p-5">
+            <p className="mb-4 text-[13px] text-ink-400">
+              Every event is written to the <span className="font-mono text-ink-300">run_events</span> table as it happens. The live view,
+              this audit trail and the dashboard are all read from it. Click a row to see its payload.
+            </p>
+            <AuditTimeline events={detail && detail.events.length > stream.events.length ? detail.events : stream.events} />
+          </div>
+        </TabsContent>
+      </Tabs>
+    </div>
+  )
+}

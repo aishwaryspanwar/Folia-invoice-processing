@@ -1,0 +1,23 @@
+# Render Blueprint — one Docker web service (API + SPA). Free plan disk is ephemeral:
+# the SQLite DB re-seeds itself on every cold start, which is what a demo wants anyway.
+services:
+  - type: web
+    name: folia
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: EXTRACTOR
+        value: gemini
+      - key: GEMINI_MODEL
+        value: gemini-3.8-flash
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: ANTHROPIC_API_KEY
+        sync: false
+      - key: USE_FIXTURE_CACHE
+        value: "true"
+      - key: LLM_SUMMARY
+        value: "false"

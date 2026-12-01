@@ -1,0 +1,32 @@
+# Folia AP policy — loaded at startup, shown read-only in the UI.
+# Changing a tolerance here changes decisions without touching code.
+company:
+  name: "Zamp Demo Industries Pvt Ltd"
+  city: "New Delhi"
+  state_code: "07"
+  gstin: "07AAACZ4321D1ZP"
+  currency: INR
+
+tolerance:
+  price_pct: 2.0          # unit-price variance allowed per PO line
+  price_abs: 500          # INR; at header level the STRICTER of pct vs abs applies
+  qty_pct: 0.0            # cannot bill more quantity than remains on the PO line
+  total_pct: 2.0          # header-level over-billing allowance (vs PO total)
+
+arithmetic_tolerance_abs: 1.0   # rounding slack for line sums / tax
+
+duplicates:
+  fuzzy_block_score: 0.90
+  fuzzy_hold_score: 0.75
+  date_window_days: 30
+
+po_match:
+  min_candidate_score: 0.60
+  ambiguity_margin: 0.10   # top-2 candidates closer than this => ambiguous
+
+dates:
+  max_age_days: 180
+  allow_future_days: 3
+
+demo:
+  stage_delay_ms: 350

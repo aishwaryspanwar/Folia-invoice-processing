@@ -1,0 +1,50 @@
+{
+  "vendor_name": "Evergreen Facility Management Pvt Ltd",
+  "vendor_gstin": "07AAECE2290R1Z5",
+  "vendor_address": "B-44, Mohan Cooperative Industrial Estate, New Delhi 110044",
+  "buyer_gstin": "07AAACZ4321D1ZP",
+  "invoice_number": "EFM/NOV/0412",
+  "invoice_date": "2026-11-24",
+  "due_date": "2026-12-09",
+  "currency": "INR",
+  "po_reference": "PO-4120",
+  "po_reference_source": "explicit",
+  "line_items": [
+    {
+      "description": "Housekeeping services - November 2026",
+      "qty": "1",
+      "unit_price": "1,20,000.00",
+      "amount": "1,20,000.00",
+      "hsn": "998533"
+    },
+    {
+      "description": "Pest control - quarterly",
+      "qty": "1",
+      "unit_price": "15,000.00",
+      "amount": "15,000.00",
+      "hsn": "998531"
+    }
+  ],
+  "subtotal": "1,35,000.00",
+  "tax_lines": [
+    {
+      "type": "CGST",
+      "rate": "9",
+      "amount": "12,150.00"
+    },
+    {
+      "type": "SGST",
+      "rate": "9",
+      "amount": "12,150.00"
+    }
+  ],
+  "tax_inclusive": false,
+  "total": "1,59,300.00",
+  "bank_account": "918020045671234",
+  "ifsc": "ICIC0004521",
+  "_meta": {
+    "scenario": "S6",
+    "file": "S6_bank-account-changed.pdf",
+    "note": "Ground-truth extraction (offline fixture)."
+  }
+}

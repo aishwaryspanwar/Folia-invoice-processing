@@ -1,0 +1,38 @@
+{
+  "vendor_name": "Bharat Steel Components Ltd",
+  "vendor_gstin": "06AACCB7781M1Z8",
+  "vendor_address": "Plot 27, Sector 37, Gurugram, Haryana 122001",
+  "buyer_gstin": "07AAACZ4321D1ZP",
+  "invoice_number": "BSC/2026/0871",
+  "invoice_date": "2026-11-10",
+  "due_date": "2026-12-10",
+  "currency": "INR",
+  "po_reference": "PO-1042",
+  "po_reference_source": "explicit",
+  "line_items": [
+    {
+      "description": "MS steel brackets 50mm",
+      "qty": "1,200",
+      "unit_price": "50.00",
+      "amount": "60,000.00",
+      "hsn": "7308"
+    }
+  ],
+  "subtotal": "60,000.00",
+  "tax_lines": [
+    {
+      "type": "IGST",
+      "rate": "18",
+      "amount": "10,800.00"
+    }
+  ],
+  "tax_inclusive": false,
+  "total": "70,800.00",
+  "bank_account": "912020034455667",
+  "ifsc": "UTIB0000456",
+  "_meta": {
+    "scenario": "S3",
+    "file": "S3_split-po-part-1.pdf",
+    "note": "Ground-truth extraction (offline fixture)."
+  }
+}

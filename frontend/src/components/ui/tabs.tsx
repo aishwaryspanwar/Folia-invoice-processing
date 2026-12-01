@@ -1,0 +1,49 @@
+import * as T from '@radix-ui/react-tabs'
+import type { ComponentProps } from 'react'
+import { cn } from '@/lib/utils'
+
+export const Tabs = T.Root
+export const TabsContent = T.Content
+
+export function TabsList({ className, ...props }: ComponentProps<typeof T.List>) {
+  return <T.List className={cn('inline-flex gap-1.5 rounded-full', className)} {...props} />
+}
+
+export function TabsTrigger({ className, ...props }: ComponentProps<typeof T.Trigger>) {
+  return (
+    <T.Trigger
+      className={cn(
+        'rounded-full bg-white/[0.06] px-4 py-2 text-[13px] font-medium text-ink-300 transition-all hover:text-ink-100 data-[state=active]:btn-glow data-[state=active]:text-white',
+        className,
+      )}
+      {...props}
+    />
+  )
+}
+
+/** Segmented pill choice (1D · 1W · 1M style). Active = violet. */
+export function PillGroup<T extends string>({ value, options, onChange, className }: {
+  value: T
+  options: { value: T; label: React.ReactNode }[]
+  onChange: (v: T) => void
+  className?: string
+}) {
+  return (
+    <div className={cn('flex flex-wrap gap-1.5', className)} role="radiogroup">
+      {options.map((o) => (
+        <button
+          key={o.value || 'all'}
+          role="radio"
+          aria-checked={value === o.value}
+          onClick={() => onChange(o.value)}
+          className={cn(
+            'rounded-full px-3.5 py-1.5 text-[12.5px] font-medium transition-all',
+            value === o.value ? 'btn-glow text-white' : 'bg-white/[0.06] text-ink-300 hover:text-ink-100',
+          )}
+        >
+          {o.label}
+        </button>
+      ))}
+    </div>
+  )
+}

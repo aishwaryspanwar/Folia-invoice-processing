@@ -1,0 +1,38 @@
+{
+  "vendor_name": "Horizon Print Solutions Pvt Ltd",
+  "vendor_gstin": "27AAHCH9013B1ZV",
+  "vendor_address": "Kamala Mills Compound, Lower Parel, Mumbai 400013",
+  "buyer_gstin": "07AAACZ4321D1ZP",
+  "invoice_number": "HPS/26-27/0088",
+  "invoice_date": "2026-11-15",
+  "due_date": "2026-12-15",
+  "currency": "INR",
+  "po_reference": "PO-7001",
+  "po_reference_source": "explicit",
+  "line_items": [
+    {
+      "description": "Annual report printing - 120pp",
+      "qty": "500",
+      "unit_price": "260.00",
+      "amount": "1,30,000.00",
+      "hsn": "4911"
+    }
+  ],
+  "subtotal": "1,30,000.00",
+  "tax_lines": [
+    {
+      "type": "IGST",
+      "rate": "18",
+      "amount": "23,400.00"
+    }
+  ],
+  "tax_inclusive": false,
+  "total": "1,53,400.00",
+  "bank_account": "0987654321",
+  "ifsc": "BARB0LOWPAR",
+  "_meta": {
+    "scenario": "S9",
+    "file": "S9_unapproved-vendor.pdf",
+    "note": "Ground-truth extraction (offline fixture)."
+  }
+}

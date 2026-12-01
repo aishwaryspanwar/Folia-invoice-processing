@@ -1,0 +1,57 @@
+{
+  "vendor_name": "Apex Office Supplies Pvt Ltd",
+  "vendor_gstin": "07AABCA4521K1ZW",
+  "vendor_address": "14, Okhla Industrial Area Phase II, New Delhi 110020",
+  "buyer_gstin": "07AAACZ4321D1ZP",
+  "invoice_number": "AOS/2026/1187",
+  "invoice_date": "2026-11-18",
+  "due_date": "2026-12-18",
+  "currency": "INR",
+  "po_reference": "PO-1001",
+  "po_reference_source": "explicit",
+  "line_items": [
+    {
+      "description": "A4 copier paper 75gsm (ream)",
+      "qty": "200",
+      "unit_price": "245.00",
+      "amount": "49,000.00",
+      "hsn": "4802"
+    },
+    {
+      "description": "Whiteboard markers (box of 10)",
+      "qty": "50",
+      "unit_price": "180.00",
+      "amount": "9,000.00",
+      "hsn": "9608"
+    },
+    {
+      "description": "Ergonomic office chair",
+      "qty": "4",
+      "unit_price": "6,500.00",
+      "amount": "26,000.00",
+      "hsn": "9401"
+    }
+  ],
+  "subtotal": "84,000.00",
+  "tax_lines": [
+    {
+      "type": "CGST",
+      "rate": "9",
+      "amount": "7,560.00"
+    },
+    {
+      "type": "SGST",
+      "rate": "9",
+      "amount": "7,560.00"
+    }
+  ],
+  "tax_inclusive": false,
+  "total": "99,120.00",
+  "bank_account": "50100234567812",
+  "ifsc": "HDFC0000123",
+  "_meta": {
+    "scenario": "S1",
+    "file": "S1_happy-path.pdf",
+    "note": "Ground-truth extraction (offline fixture)."
+  }
+}

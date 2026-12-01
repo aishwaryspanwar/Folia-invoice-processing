@@ -1,0 +1,168 @@
+@import "tailwindcss";
+
+/* Visual language: pure-black surfaces, #0E0E0E raised cards, violet #8538FD primary with a
+   #5E18EC → #A083F5 → #E3EDFF gradient, geometric sans (Outfit standing in for Lufga),
+   very round cards, pill controls, segmented meters, glossy violet hero surfaces. */
+@theme {
+  --font-sans: "Outfit Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-serif: "Playfair Display Variable", ui-serif, Georgia, serif;
+  --font-mono: "Geist Mono Variable", ui-monospace, monospace;
+
+  --color-ink-950: #000000;
+  --color-ink-900: #070707;
+  --color-ink-850: #0e0e0e;
+  --color-ink-800: #151515;
+  --color-ink-700: #1e1e1e;
+  --color-ink-600: #2a2a2a;
+  --color-ink-500: #5c5c5c;
+  --color-ink-400: #8a8a8a;
+  --color-ink-300: #b4b4b4;
+  --color-ink-200: #d9d9d9;
+  --color-ink-100: #ffffff;
+
+  --color-accent: #8538fd;
+  --color-accent-soft: #a083f5;
+  --color-accent-deep: #5e18ec;
+  --color-accent-mist: #e3edff;
+
+  --color-ok: #2ed47a;
+  --color-note: #fbbf24;
+  --color-review: #fb923c;
+  --color-bad: #ff4d5e;
+  --color-info: #a083f5;
+
+  --radius-card: 28px;
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+:root {
+  color-scheme: dark;
+}
+
+html,
+body,
+#root {
+  min-height: 100%;
+}
+
+body {
+  @apply bg-ink-950 text-ink-100 font-sans antialiased;
+  font-weight: 400;
+  letter-spacing: 0.005em;
+}
+
+/* violet horizon glow along the bottom of the viewport */
+body::before {
+  content: "";
+  position: fixed;
+  inset: auto -20% -38vh -20%;
+  height: 60vh;
+  pointer-events: none;
+  z-index: 0;
+  background: radial-gradient(50% 50% at 50% 100%, rgb(133 56 253 / 0.38), rgb(94 24 236 / 0.12) 45%, transparent 72%);
+}
+
+#root {
+  position: relative;
+  z-index: 1;
+}
+
+.tnum {
+  font-variant-numeric: tabular-nums;
+}
+
+/* raised card */
+.glass {
+  border-radius: var(--radius-card);
+  background: var(--color-ink-850);
+  border: 1px solid rgb(255 255 255 / 0.06);
+  box-shadow: 0 1px 0 0 rgb(255 255 255 / 0.04) inset, 0 30px 60px -40px rgb(0 0 0 / 0.9);
+}
+
+/* inner tile inside a card */
+.tile {
+  border-radius: 20px;
+  background: rgb(255 255 255 / 0.035);
+  border: 1px solid rgb(255 255 255 / 0.04);
+}
+
+/* glossy violet hero surface (balance-card style) */
+.violet-surface {
+  border-radius: var(--radius-card);
+  background:
+    radial-gradient(120% 90% at 100% 0%, rgb(227 237 255 / 0.55), transparent 55%),
+    linear-gradient(135deg, #5e18ec 0%, #8538fd 45%, #a083f5 100%);
+  box-shadow: 0 1px 0 0 rgb(255 255 255 / 0.35) inset, 0 30px 80px -30px rgb(133 56 253 / 0.65);
+}
+
+.violet-tile {
+  border-radius: 18px;
+  background: rgb(60 10 160 / 0.28);
+  border: 1px solid rgb(255 255 255 / 0.14);
+  backdrop-filter: blur(8px);
+}
+
+/* white → grey headline fade */
+.text-fade {
+  background: linear-gradient(180deg, #ffffff 10%, #6b6b6b 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.text-violet {
+  background: linear-gradient(90deg, #a083f5, #e3edff);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+@utility btn-glow {
+  background: linear-gradient(180deg, #a07bff 0%, #8538fd 45%, #5e18ec 100%);
+  box-shadow: 0 1px 0 0 rgb(255 255 255 / 0.4) inset, 0 10px 30px -8px rgb(133 56 253 / 0.75);
+}
+
+.label {
+  @apply text-[11px] font-medium uppercase tracking-[0.14em] text-ink-400;
+}
+
+.hairline {
+  @apply border-white/[0.07];
+}
+
+.scrollbar-thin {
+  scrollbar-width: thin;
+  scrollbar-color: rgb(255 255 255 / 0.12) transparent;
+}
+
+::selection {
+  background: rgb(133 56 253 / 0.45);
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-accent-soft);
+  outline-offset: 2px;
+}
+
+textarea:focus-visible,
+input:focus-visible {
+  outline: none;
+}
+
+@keyframes pulse-ring {
+  0% { box-shadow: 0 0 0 0 rgb(133 56 253 / 0.55); }
+  100% { box-shadow: 0 0 0 12px rgb(133 56 253 / 0); }
+}
+
+.pulse-ring {
+  animation: pulse-ring 1.2s var(--ease-out-expo) infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pulse-ring { animation: none; }
+  *, *::before, *::after { transition-duration: 1ms !important; animation-duration: 1ms !important; }
+}
+
+/* react-pdf */
+.react-pdf__Page__canvas { border-radius: 16px; }
+.react-pdf__Page { background: transparent !important; }

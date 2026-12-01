@@ -1,0 +1,45 @@
+{
+  "vendor_name": "Cloudnine IT Services LLP",
+  "vendor_gstin": "29AAKFC3390P1ZQ",
+  "vendor_address": "3rd Floor, Prestige Tech Park, Bengaluru 560103",
+  "buyer_gstin": "07AAACZ4321D1ZP",
+  "invoice_number": "C9/INV/26-27/0456",
+  "invoice_date": "2026-11-20",
+  "due_date": "2026-12-05",
+  "currency": "INR",
+  "po_reference": "PO/2207",
+  "po_reference_source": "explicit",
+  "line_items": [
+    {
+      "description": "Managed cloud hosting - monthly",
+      "qty": "1",
+      "unit_price": "47,766.40",
+      "amount": "47,766.40",
+      "hsn": "998315"
+    },
+    {
+      "description": "24x7 support retainer - monthly",
+      "qty": "1",
+      "unit_price": "23,600.00",
+      "amount": "23,600.00",
+      "hsn": "998316"
+    }
+  ],
+  "subtotal": "60,480.00",
+  "tax_lines": [
+    {
+      "type": "IGST",
+      "rate": "18",
+      "amount": "10,886.40"
+    }
+  ],
+  "tax_inclusive": true,
+  "total": "71,366.40",
+  "bank_account": "000805012345",
+  "ifsc": "ICIC0000008",
+  "_meta": {
+    "scenario": "S2",
+    "file": "S2_tax-inclusive-and-small-price-change.pdf",
+    "note": "Ground-truth extraction (offline fixture)."
+  }
+}

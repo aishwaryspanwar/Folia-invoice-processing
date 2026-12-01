@@ -1,0 +1,53 @@
+import { ChevronLeft, ChevronRight, ExternalLink, FileText } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import { Document, Page, pdfjs } from 'react-pdf'
+import 'react-pdf/dist/Page/AnnotationLayer.css'
+import 'react-pdf/dist/Page/TextLayer.css'
+
+pdfjs.GlobalWorkerOptions.workerSrc = new URL('pdfjs-dist/build/pdf.worker.min.mjs', import.meta.url).toString()
+
+export default function PdfPreview({ url, fileName }: { url: string; fileName: string }) {
+  const wrap = useRef<HTMLDivElement>(null)
+  const [width, setWidth] = useState(360)
+  const [pages, setPages] = useState(0)
+  const [page, setPage] = useState(1)
+
+  useEffect(() => {
+    const el = wrap.current
+    if (!el) return
+    const ro = new ResizeObserver(([entry]) => setWidth(Math.max(240, Math.floor(entry.contentRect.width))))
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [])
+
+  return (
+    <div className="flex h-full flex-col">
+      <div className="mb-3 flex items-center justify-between gap-2">
+        <div className="flex min-w-0 items-center gap-2 text-sm text-ink-300">
+          <FileText className="size-4 shrink-0 text-ink-400" />
+          <span className="truncate" title={fileName}>{fileName}</span>
+        </div>
+        <a href={url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-xs text-ink-400 hover:text-accent">
+          Open <ExternalLink className="size-3" />
+        </a>
+      </div>
+      <div ref={wrap} className="scrollbar-thin relative min-h-0 flex-1 overflow-auto rounded-[20px] bg-black/40 ring-1 ring-white/5">
+        <Document
+          file={url}
+          onLoadSuccess={({ numPages }) => setPages(numPages)}
+          loading={<div className="aspect-[1/1.414] w-full animate-pulse rounded-xl bg-white/[0.03]" />}
+          error={<div className="p-6 text-sm text-ink-400">Couldn't render this PDF preview.</div>}
+        >
+          <Page pageNumber={page} width={width} renderAnnotationLayer={false} renderTextLayer={false} />
+        </Document>
+      </div>
+      {pages > 1 && (
+        <div className="mt-2 flex items-center justify-center gap-3 text-xs text-ink-400">
+          <button className="rounded p-1 hover:bg-white/5 disabled:opacity-30" disabled={page <= 1} onClick={() => setPage((p) => p - 1)} aria-label="Previous page"><ChevronLeft className="size-4" /></button>
+          <span className="tnum">{page} / {pages}</span>
+          <button className="rounded p-1 hover:bg-white/5 disabled:opacity-30" disabled={page >= pages} onClick={() => setPage((p) => p + 1)} aria-label="Next page"><ChevronRight className="size-4" /></button>
+        </div>
+      )}
+    </div>
+  )
+}

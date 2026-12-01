@@ -1,0 +1,38 @@
+{
+  "vendor_name": "Greenleaf Catering Services",
+  "vendor_gstin": "07AAGFG5571T1ZL",
+  "vendor_address": "22, Lajpat Nagar II, New Delhi 110024",
+  "buyer_gstin": "07AAACZ4321D1ZP",
+  "invoice_number": "GC-0915",
+  "invoice_date": "2026-11-22",
+  "due_date": "2026-12-07",
+  "currency": "INR",
+  "po_reference": "PO-6030",
+  "po_reference_source": "explicit",
+  "line_items": [
+    {
+      "description": "Corporate lunch catering - per plate",
+      "qty": "400",
+      "unit_price": "350.00",
+      "amount": "1,40,000.00",
+      "hsn": "996334"
+    }
+  ],
+  "subtotal": "1,40,000.00",
+  "tax_lines": [
+    {
+      "type": "IGST",
+      "rate": "18",
+      "amount": "25,200.00"
+    }
+  ],
+  "tax_inclusive": false,
+  "total": "1,65,200.00",
+  "bank_account": "60123456789",
+  "ifsc": "KKBK0000182",
+  "_meta": {
+    "scenario": "S8",
+    "file": "S8_wrong-gst-type.pdf",
+    "note": "Ground-truth extraction (offline fixture)."
+  }
+}

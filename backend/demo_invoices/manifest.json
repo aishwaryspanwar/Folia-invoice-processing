@@ -1,0 +1,121 @@
+{
+  "scenarios": [
+    {
+      "id": "S1",
+      "title": "Happy path",
+      "description": "Clean digital invoice, explicit PO, exact prices, correct CGST + SGST.",
+      "file": "S1_happy-path.pdf",
+      "sha256": "d93273008c0f472136e80da61cabeecaecfacb164c1405640e7583fca844e586",
+      "vendor": "Apex Office Supplies Pvt Ltd",
+      "layout": "modern",
+      "expected": "APPROVED",
+      "headline": false,
+      "total": "99120.00",
+      "talk_track": "Baseline: every check passes, money moves with zero human touch — and the PO balance drops."
+    },
+    {
+      "id": "S2",
+      "title": "Tax-inclusive + small price change",
+      "description": "Prices printed inclusive of IGST (total looks ~19% over PO); hosting rate +1.2% vs PO.",
+      "file": "S2_tax-inclusive-and-small-price-change.pdf",
+      "sha256": "caa2945854c0fc9d575b26c69b45a0ff54a56c815ae63ace3b6f5b4e3c957e81",
+      "vendor": "Cloudnine IT Services LLP",
+      "layout": "tally",
+      "expected": "APPROVED_WITH_NOTE",
+      "headline": false,
+      "total": "71366.40",
+      "talk_track": "A naive tool sees 71k vs a 60k PO and panics. We split out the tax, find a 1.2% price bump inside tolerance, and pay with a note."
+    },
+    {
+      "id": "S3",
+      "title": "Split PO — part 1",
+      "description": "₹60,000 against a ₹1,00,000 PO. Approved — PO balance drops to ₹40,000.",
+      "file": "S3_split-po-part-1.pdf",
+      "sha256": "c94da2403c7960b8f57b4bbb245fb6339230492d11a59e226e4979307771144e",
+      "vendor": "Bharat Steel Components Ltd",
+      "layout": "tally",
+      "expected": "APPROVED",
+      "headline": false,
+      "total": "70800.00",
+      "talk_track": "First half of a split delivery. Watch the PO Ledger: ₹40,000 left."
+    },
+    {
+      "id": "S4",
+      "title": "Split PO — over-billing",
+      "description": "Second invoice bills ₹50,000 but only ₹40,000 (800 units) remain on the PO.",
+      "file": "S4_split-po-over-billing.pdf",
+      "sha256": "ba65b9576b7b7a941195740445d9f1cede593d42b5b3e3f22be66dd4247009ae",
+      "vendor": "Bharat Steel Components Ltd",
+      "layout": "tally",
+      "expected": "NEEDS_REVIEW",
+      "headline": true,
+      "total": "59000.00",
+      "talk_track": "Each invoice alone looks fine. Only a system that remembers the first one catches the ₹10,000 over-bill."
+    },
+    {
+      "id": "S5",
+      "title": "Disguised duplicate",
+      "description": "Re-send of paid invoice INV-2041 as 'INV2041-R' with a new date; same lines and total.",
+      "file": "S5_disguised-duplicate.pdf",
+      "sha256": "aaa3a279b07b21924ced671f6e8de6035adcaa6537518bc503918333bee47474",
+      "vendor": "Deccan Logistics Pvt Ltd",
+      "layout": "classic",
+      "expected": "REJECTED",
+      "headline": true,
+      "total": "104430.00",
+      "talk_track": "Different number, different date — same invoice. Normalizing the number catches it before we pay twice."
+    },
+    {
+      "id": "S6",
+      "title": "Bank account changed",
+      "description": "Perfect PO match — but the invoice asks for payment to a new bank account.",
+      "file": "S6_bank-account-changed.pdf",
+      "sha256": "cb5800f3d0b6e125813165fd1691f19c30bb5dd99f6f109660dc3e453488be6d",
+      "vendor": "Evergreen Facility Management Pvt Ltd",
+      "layout": "modern",
+      "expected": "NEEDS_REVIEW",
+      "headline": true,
+      "total": "159300.00",
+      "talk_track": "Everything matches, which is exactly what a fraudster would make sure of. Changed bank details always go to a human, who calls the number on file."
+    },
+    {
+      "id": "S7",
+      "title": "Scanned, no PO, misread digit",
+      "description": "Rotated, noisy scan; no PO number; a smudged digit is misread (13,500 → 18,500).",
+      "file": "S7_scanned-no-po-misread-digit.pdf",
+      "sha256": "345522f2fb4a7c23121bf194b17d5eef2b5bae525365b608e8d3b6edd11ad08b",
+      "vendor": "Fusion Packaging Industries",
+      "layout": "scan",
+      "expected": "NEEDS_REVIEW",
+      "headline": true,
+      "total": "35990.00",
+      "talk_track": "The extractor misreads a smudged 3 as an 8. We don't trust it — the maths doesn't add up, so trust drops to LOW and a person checks. We still suggest the likely PO."
+    },
+    {
+      "id": "S8",
+      "title": "Wrong GST type",
+      "description": "Delhi vendor billing a Delhi buyer but charging IGST instead of CGST + SGST.",
+      "file": "S8_wrong-gst-type.pdf",
+      "sha256": "83fb9833f796a7e54c22601a771bc3ce4d846ecbb30a08047c70dabba411e52c",
+      "vendor": "Greenleaf Catering Services",
+      "layout": "modern",
+      "expected": "NEEDS_REVIEW",
+      "headline": false,
+      "total": "165200.00",
+      "talk_track": "Tax looks right in total, but it's the wrong kind — we'd lose the input tax credit."
+    },
+    {
+      "id": "S9",
+      "title": "Unapproved vendor",
+      "description": "Vendor exists in the master but is not approved for payment.",
+      "file": "S9_unapproved-vendor.pdf",
+      "sha256": "85e65519ddd3015b428222473534fa035535312b86d0d61726ab1bbd3bbe8e91",
+      "vendor": "Horizon Print Solutions Pvt Ltd",
+      "layout": "classic",
+      "expected": "REJECTED",
+      "headline": false,
+      "total": "153400.00",
+      "talk_track": "Policy says no — automatically and with the reason on record."
+    }
+  ]
+}

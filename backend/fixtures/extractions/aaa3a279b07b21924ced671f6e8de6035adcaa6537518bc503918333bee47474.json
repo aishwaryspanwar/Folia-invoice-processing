@@ -1,0 +1,45 @@
+{
+  "vendor_name": "Deccan Logistics Pvt Ltd",
+  "vendor_gstin": "27AADCD6612Q1Z9",
+  "vendor_address": "Unit 9, Bhiwandi Logistics Park, Thane, Maharashtra 421302",
+  "buyer_gstin": "07AAACZ4321D1ZP",
+  "invoice_number": "INV2041-R",
+  "invoice_date": "2026-11-20",
+  "due_date": "2026-12-20",
+  "currency": "INR",
+  "po_reference": "PO-3310",
+  "po_reference_source": "explicit",
+  "line_items": [
+    {
+      "description": "Freight Delhi-Mumbai FTL 32ft",
+      "qty": "3",
+      "unit_price": "28,000.00",
+      "amount": "84,000.00",
+      "hsn": "996511"
+    },
+    {
+      "description": "Loading & unloading charges",
+      "qty": "3",
+      "unit_price": "1,500.00",
+      "amount": "4,500.00",
+      "hsn": "996719"
+    }
+  ],
+  "subtotal": "88,500.00",
+  "tax_lines": [
+    {
+      "type": "IGST",
+      "rate": "18",
+      "amount": "15,930.00"
+    }
+  ],
+  "tax_inclusive": false,
+  "total": "1,04,430.00",
+  "bank_account": "39812345678",
+  "ifsc": "SBIN0001234",
+  "_meta": {
+    "scenario": "S5",
+    "file": "S5_disguised-duplicate.pdf",
+    "note": "Ground-truth extraction (offline fixture)."
+  }
+}

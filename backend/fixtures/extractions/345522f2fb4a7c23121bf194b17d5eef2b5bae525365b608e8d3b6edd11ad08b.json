@@ -1,0 +1,45 @@
+{
+  "vendor_name": "Fusion Packaging Industries",
+  "vendor_gstin": "06AAFFF8834L1Z1",
+  "vendor_address": "Plot 112, HSIIDC Industrial Area, Bahadurgarh, Haryana 124507",
+  "buyer_gstin": "07AAACZ4321D1ZP",
+  "invoice_number": "FPI/1123",
+  "invoice_date": "2026-11-19",
+  "due_date": "2026-12-19",
+  "currency": "INR",
+  "po_reference": null,
+  "po_reference_source": "none",
+  "line_items": [
+    {
+      "description": "Corrugated boxes 5-ply 18x12x12",
+      "qty": "1,500",
+      "unit_price": "9.00",
+      "amount": "18,500.00",
+      "hsn": "4819"
+    },
+    {
+      "description": "Bubble wrap roll 1m x 100m",
+      "qty": "20",
+      "unit_price": "850.00",
+      "amount": "17,000.00",
+      "hsn": "3920"
+    }
+  ],
+  "subtotal": "30,500.00",
+  "tax_lines": [
+    {
+      "type": "IGST",
+      "rate": "18",
+      "amount": "5,490.00"
+    }
+  ],
+  "tax_inclusive": false,
+  "total": "35,990.00",
+  "bank_account": "1234567890123",
+  "ifsc": "PUNB0123400",
+  "_meta": {
+    "scenario": "S7",
+    "file": "S7_scanned-no-po-misread-digit.pdf",
+    "note": "Ground-truth extraction (offline fixture). Line 1 amount deliberately misread (13,500.00 → 18,500.00) to model an OCR error on the smudged scan."
+  }
+}

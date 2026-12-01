@@ -1,0 +1,13 @@
+# python
+backend/.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+backend/data/
+backend/fixtures/live/
+# node
+frontend/node_modules/
+frontend/dist/
+# env / logs
+.env
+*.log
