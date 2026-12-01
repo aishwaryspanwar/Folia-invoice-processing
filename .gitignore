@@ -1,13 +1,44 @@
-# python
-backend/.venv/
+# ---- python ----
+.venv/
+venv/
 __pycache__/
-*.pyc
+*.py[cod]
 .pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# ---- runtime data (SQLite DB, uploads) — re-created/seeded on start ----
 backend/data/
+*.db
+*.db-wal
+*.db-shm
+*.sqlite3
+
+# live-extraction comparison output (scripts/warm_cache.py); committed ground truth lives in fixtures/extractions/
 backend/fixtures/live/
-# node
-frontend/node_modules/
+
+# ---- node ----
+node_modules/
 frontend/dist/
-# env / logs
+.vite/
+*.tsbuildinfo
+
+# ---- secrets ----
 .env
+.env.*
+!.env.example
+
+# ---- logs ----
 *.log
+
+# ---- editors / OS ----
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ---- local tooling ----
+.claude/settings.local.json
