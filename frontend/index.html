@@ -5,9 +5,22 @@
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#06080b" />
-    <title>Folia — Invoice decisions you can explain</title>
+    <title>Folia: invoice decisions you can explain</title>
   </head>
   <body>
+    <!-- The intro's first frame, painted before the app loads so there is never a blank gap. Shown only when the
+         intro will play (first load of the session, motion allowed); IntroOverlay takes over from the same
+         frame and removes this layer when it finishes. The timeout is a failsafe if the app never starts. -->
+    <div id="intro-static" aria-hidden="true" style="display:none;position:fixed;inset:0;z-index:99;background:#132c24;place-items:center">
+      <div style="position:relative;width:min(200px,44vw);height:min(200px,44vw)">
+        <svg viewBox="0 0 200 200" style="position:absolute;inset:0;width:100%;height:100%;overflow:visible">
+          <defs><radialGradient id="s-body" cx="0.35" cy="0.18" r="0.95"><stop offset="0" stop-color="#c8f7b2"/><stop offset="0.55" stop-color="#b2ed97"/><stop offset="1" stop-color="#97d67f"/></radialGradient></defs>
+          <rect x="0" y="0" width="200" height="200" rx="56" fill="url(#s-body)"/>
+          <g transform="translate(48 44) scale(0.6015) translate(-110 -99)" fill="#132c24"><path d="M110 198 L110 135 A36 36 0 0 1 146 99 L275 99 Q282 99 282 106 L282 130 A22 22 0 0 1 260 152 L192 152 C152 152 120 168 110 198 Z"/><path d="M110 250 C119 204 153 168 206 168 L276 168 Q282 168 282 174 L282 197 A25 25 0 0 1 257 222 L196 222 A26 26 0 0 0 170 248 L170 285 L125 285 A15 15 0 0 1 110 270 Z"/></g>
+        </svg>
+      </div>
+    </div>
+    <script>try{if(!sessionStorage.getItem('folia:intro-seen')&&!matchMedia('(prefers-reduced-motion: reduce)').matches){var l=document.getElementById('intro-static');l.style.display='grid';setTimeout(function(){l.remove()},8000)}}catch(e){}</script>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

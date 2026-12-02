@@ -8,13 +8,14 @@ from datetime import datetime, timezone
 from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException
-from sqlmodel import Session
+from sqlmodel import Session, select
 
 from ..config import settings
 from ..db import engine, get_session
-from ..models import Run
+from ..models import RuleResultRow, Run
 from ..pipeline.extract.cache import active_extractor_label
 from ..pipeline.runner import LEDGER_LOCK, run_pipeline
+from ..pipeline.short import short_reason
 from ..seed import reset
 from .demo_catalog import manifest
 from .runs import create_run, keep_task
@@ -34,11 +35,11 @@ def _suite_busy() -> bool:
 @router.post("/reset")
 def reset_demo(session: Session = Depends(get_session)) -> dict[str, Any]:
     if _suite_busy():
-        raise HTTPException(409, "The scenario suite is running — wait for it to finish, then reset")
+        raise HTTPException(409, "The scenario suite is running. Wait for it to finish, then reset")
     # wait for an in-flight run: wiping its rows mid-pipeline would leave it writing to deleted records,
     # and (PO ids restart on re-seed) it could bill a freshly seeded PO
     if not LEDGER_LOCK.acquire(timeout=RESET_WAIT_S):
-        raise HTTPException(409, "An invoice is still being processed — try the reset again in a moment")
+        raise HTTPException(409, "An invoice is still being processed. Try the reset again in a moment")
     try:
         reset(session)
     finally:
@@ -72,6 +73,8 @@ def _run_suite(suite_id: str) -> None:
             with Session(engine) as s:
                 r = s.get(Run, run_id)
                 row["summary"] = r.summary if r else None
+                rules = s.exec(select(RuleResultRow).where(RuleResultRow.run_id == run_id)).all()
+                row["short_reason"] = short_reason(r.decision if r else None, rules)
                 row["duration_ms"] = r.duration_ms if r else None
             row["actual"] = actual
             row["passed"] = actual == row["expected"]

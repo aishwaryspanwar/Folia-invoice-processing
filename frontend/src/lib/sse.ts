@@ -16,7 +16,7 @@ export interface StreamState {
 
 /**
  * Subscribes to /api/runs/:id/stream. The server replays every stored event first, then streams
- * live ones — so the same hook powers both the live view and replay of historical runs.
+ * live ones, so the same hook powers both the live view and replay of historical runs.
  */
 export function useRunStream(runId: number | null): StreamState {
   const [events, setEvents] = useState<RunEvent[]>([])
@@ -51,7 +51,7 @@ export function useRunStream(runId: number | null): StreamState {
         setGone(true)
         return
       }
-      if (!done) setError('Live connection interrupted — retrying…')
+      if (!done) setError('Live connection interrupted. Retrying…')
     }
     es.onopen = () => setError(null)
     return () => es.close()

@@ -1,4 +1,4 @@
-# Folia — invoice processing, from PDF to a decision you can explain
+# Folia: invoice processing, from PDF to a decision you can explain
 
 **What it is, in one paragraph (for a CFO / AP manager).**
 Folia does the first pass an AP clerk does today. It opens each vendor invoice, finds the purchase order, checks the numbers, and decides what to do. It uses AI only to *read* the invoice. Everything after that is checked and decided by fixed, written-down policy rules: tolerances, duplicate checks, vendor approval, GST, and bank details. Clean invoices are approved automatically, with the reason on record. Anything risky or uncertain goes to a person: a changed bank account, a possible duplicate, a scan the system can't fully trust, or a PO that's already used up. That person sees a plain-English explanation and a suggested next step. Every step is logged, so any decision can be traced back to the exact checks behind it.
@@ -143,8 +143,8 @@ PO balances move only when an invoice reaches an approved state. That happens in
 | S2 | Tax-inclusive pricing (gross total looks ~19% over the PO) plus a 1.2% price rise | Normalize divides gross by (1 + GST rate) to recover net prices. The variance is inside the 2% tolerance (R10 WARN), and header over-billing of ₹480 is inside the ₹500 slack (R12 WARN). | APPROVED_WITH_NOTE |
 | S8 | Wrong GST type (Delhi → Delhi charging IGST) | State from GSTIN vs buyer state: same state needs CGST+SGST | NEEDS_REVIEW: R14 |
 | S9 | Unapproved vendor | Vendor master `approved=false` | REJECTED: R04 |
-| — | Same file uploaded twice | Tier 1 (identical SHA-256) | REJECTED: R13 |
-| — | Unknown PDF, no API key | Extractor chain exhausted | NEEDS_REVIEW: R00, nothing crashes |
+| – | Same file uploaded twice | Tier 1 (identical SHA-256) | REJECTED: R13 |
+| – | Unknown PDF, no API key | Extractor chain exhausted | NEEDS_REVIEW: R00, nothing crashes |
 
 ---
 
@@ -180,14 +180,14 @@ Before starting, use **Reset demo data** at the bottom of the **Process** page. 
 
 | Step | Run | What to show | What to say |
 |---|---|---|---|
-| 0 | — | Process page | "An invoice arrives by email; here, upload stands in for the inbox. AI reads it, then we check the AI's work, then fixed policy decides." |
+| 0 | – | Process page | "An invoice arrives by email; here, upload stands in for the inbox. AI reads it, then we check the AI's work, then fixed policy decides." |
 | 1 | **S1** Happy path | Stages light up one by one. Open *Verify*: 14 checks ✓. The decision stamps **Approved**. | "Every number the AI read was found in the PDF and adds up. All 17 rules pass, so it pays itself. Here's the exact reason and next step." Then open the **Audit timeline** tab: "every step is on the record." |
 | 2 | **S3** Split PO part 1 | Approved. Open **PO ledger**: PO-1042 shows ₹40,000 left. | "The vendor is delivering against one ₹1 lakh PO in two parts. The first half consumed the balance." |
 | 3 | **S4** Over-billing | *Reconcile* auto-expands. Over by ₹10,000, quantity 1000 vs 800 left. **Needs review**. | "Looked at alone, this invoice is fine. Only a system that remembers the first invoice sees the ₹10,000 over-bill. And because it's held, it hasn't touched the PO balance." |
 | 4 | **S5** Disguised duplicate | *Duplicates*: tier 2, `INV2041-R` → `INV2041`. **Rejected**. | "New number, new date, same invoice we already paid. Normalizing the number catches it before we pay twice." |
 | 5 | **S6** Bank change | Red fraud banner. Next action: call the number on file. | "Everything matches, which is exactly what a fraudster makes sure of. Changed bank details always go to a human. The system tells them to call the number in our master, not the one on the invoice." Then go to **Review queue**: it's at the top. Approve it with a reason to show the audit trail. |
 | 6 | **S7** Scan | The PDF is visibly tilted and smudged. *Verify*: trust **LOW**, line 1 maths fails. *PO match*: **inferred** PO-5501. | "The AI read a smudged 3 as an 8. We don't trust the AI's word for it: the maths doesn't add up, so trust drops and a person checks. We still suggest the most likely PO so their job is quick." |
-| 7 | — | **Dashboard**, then **Process → Check all scenarios → Run all** (9/9 ✓), then **Policy** | "Every outcome rolls up here. The whole scenario set re-runs in seconds, as a regression check. And the tolerances are configuration finance owns, not code." |
+| 7 | – | **Dashboard**, then **Process → Check all scenarios → Run all** (9/9 ✓), then **Policy** | "Every outcome rolls up here. The whole scenario set re-runs in seconds, as a regression check. And the tolerances are configuration finance owns, not code." |
 
 Optional: drop any real invoice PDF on the Process page. With a Gemini key it's extracted live. Without one, it degrades to *Needs review (R00)* rather than failing.
 

@@ -11,7 +11,7 @@ function KV({ rows }: { rows: [string, React.ReactNode][] }) {
       {rows.map(([k, v]) => (
         <div key={k} className="contents">
           <dt className="text-ink-400">{k}</dt>
-          <dd className="min-w-0 truncate text-ink-100 tnum">{v ?? <span className="text-ink-500" title="Not found on the invoice">—</span>}</dd>
+          <dd className="min-w-0 truncate text-ink-100 tnum">{v ?? <span className="text-ink-500" title="Not found on the invoice">–</span>}</dd>
         </div>
       ))}
     </dl>
@@ -25,7 +25,7 @@ function Table({ head, rows, align }: { head: string[]; rows: React.ReactNode[][
         <thead className="bg-ink-800 text-ink-400">
           <tr>{head.map((h, i) => <th key={h} className={cn('px-2.5 py-1.5 font-medium', align?.[i] === 'r' ? 'text-right' : 'text-left')}>{h}</th>)}</tr>
         </thead>
-        <tbody className="divide-y divide-white/[0.04]">
+        <tbody className="divide-y divide-ink-700">
           {rows.map((r, i) => (
             <tr key={i}>{r.map((c, j) => <td key={j} className={cn('px-2.5 py-1.5 tnum', align?.[j] === 'r' ? 'text-right' : 'text-left')}>{c}</td>)}</tr>
           ))}
@@ -46,7 +46,7 @@ export function StagePayload({ stage, payload }: { stage: StageKey; payload: Rec
     case 'ingest':
       return (
         <KV rows={[
-          ['Document', !payload.pages ? 'Could not be opened as a PDF' : payload.doc_kind === 'digital' ? 'Digital PDF (text layer present)' : 'Scanned image — no text layer'],
+          ['Document', !payload.pages ? 'Could not be opened as a PDF' : payload.doc_kind === 'digital' ? 'Digital PDF (text layer present)' : 'Scanned image, no text layer'],
           ['Pages', payload.pages],
           ['Text characters', payload.text_chars],
           ['Size', `${Math.round(payload.size_bytes / 1024)} KB`],
@@ -84,7 +84,7 @@ export function StagePayload({ stage, payload }: { stage: StageKey; payload: Rec
             <Table head={['Line', 'Qty', 'Rate', 'Amount']} align={['l', 'r', 'r', 'r']}
               rows={x.line_items.map((l: any) => [<span className="line-clamp-2 min-w-[140px]" title={l.description}>{l.description}</span>, l.qty, l.unit_price, l.amount])} />
           )}
-          <p className="text-[11px] text-ink-500">Raw extraction is untrusted — it is verified in the next step.</p>
+          <p className="text-[11px] text-ink-500">Raw extraction is untrusted until the next step verifies it.</p>
         </div>
       )
     }
@@ -109,7 +109,7 @@ export function StagePayload({ stage, payload }: { stage: StageKey; payload: Rec
             ['Invoice key', <span className="font-mono">{payload.invoice_no} → {payload.invoice_no_norm}</span>],
             ['PO key', payload.po_reference ? <span className="font-mono">{payload.po_reference} → {payload.po_reference_norm}</span> : null],
             ['Pre-tax', inr(payload.subtotal)], ['Tax', inr(payload.tax_total)], ['Total', inr(payload.total)],
-            ['Taxes', (payload.tax_lines ?? []).map((t: any) => `${t.type} ${t.rate ?? ''}%`).join(' + ') || '—'],
+            ['Taxes', (payload.tax_lines ?? []).map((t: any) => `${t.type} ${t.rate ?? ''}%`).join(' + ') || '–'],
             ['Invoice date', payload.invoice_date],
           ]} />
           {(payload.notes ?? []).map((n: string) => <p key={n} className="rounded-md bg-info/10 px-2 py-1 text-[11.5px] text-info">{n}</p>)}
@@ -131,8 +131,8 @@ export function StagePayload({ stage, payload }: { stage: StageKey; payload: Rec
         <div className="space-y-2.5">
           <KV rows={[
             ['Match', <span className="font-semibold uppercase">{payload.match_type}</span>],
-            ['PO', payload.po ? `${payload.po.po_number} · ${payload.po.description}` : '—'],
-            ['PO total / remaining', payload.po ? `${inr(payload.po.total)} / ${inr(payload.po.remaining)}` : '—'],
+            ['PO', payload.po ? `${payload.po.po_number} · ${payload.po.description}` : '–'],
+            ['PO total / remaining', payload.po ? `${inr(payload.po.total)} / ${inr(payload.po.remaining)}` : '–'],
           ]} />
           {payload.candidates?.length > 0 && (
             <div className="space-y-1.5">
@@ -181,7 +181,7 @@ export function StagePayload({ stage, payload }: { stage: StageKey; payload: Rec
           <KV rows={[
             ['Result', payload.is_duplicate ? <span className="font-semibold text-bad">Duplicate · tier {payload.tier}</span> : <span className="text-ok">Not a duplicate</span>],
             ['Similarity', payload.score?.toFixed?.(2)],
-            ['Closest prior', payload.match ? `${payload.match.invoice_no} (${payload.match.status}, ${inr(payload.match.total)})` : '—'],
+            ['Closest prior', payload.match ? `${payload.match.invoice_no} (${payload.match.status}, ${inr(payload.match.total)})` : '–'],
             ['Compared against', `${payload.compared} invoices`],
           ]} />
           <p className="text-[11px] text-ink-500">Tier 1: identical file · Tier 2: same vendor + normalized number · Tier 3: fuzzy (amount, date, lines)</p>

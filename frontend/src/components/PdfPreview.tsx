@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Document, Page, pdfjs } from 'react-pdf'
 import 'react-pdf/dist/Page/AnnotationLayer.css'
 import 'react-pdf/dist/Page/TextLayer.css'
+import { Skeleton } from '@/components/ui/skeleton'
 
 pdfjs.GlobalWorkerOptions.workerSrc = new URL('pdfjs-dist/build/pdf.worker.min.mjs', import.meta.url).toString()
 
@@ -35,7 +36,7 @@ export default function PdfPreview({ url, fileName }: { url: string; fileName: s
         <Document
           file={url}
           onLoadSuccess={({ numPages }) => setPages(numPages)}
-          loading={<div className="aspect-[1/1.414] w-full animate-pulse rounded-xl bg-ink-800" />}
+          loading={<Skeleton className="aspect-[1/1.414] w-full rounded-xl" />}
           error={<div className="p-6 text-sm text-ink-400">Couldn't render this PDF preview.</div>}
         >
           <Page pageNumber={page} width={width} renderAnnotationLayer={false} renderTextLayer={false} />

@@ -32,6 +32,8 @@ export interface RunRow {
   invoice_no: string | null
   total: string | null
   summary: string | null
+  /** one line, about 12 words: shown by default; `summary` is the full reason */
+  short_reason?: string | null
   next_action: string | null
   invoice_id: number | null
   started_at: string
@@ -46,6 +48,8 @@ export interface RuleResult {
   code: string
   severity: Severity
   title: string
+  /** one-line version of `message` */
+  short?: string
   message: string
   evidence: Record<string, any>
 }
@@ -118,10 +122,11 @@ export interface QueueItem {
   po_number: string | null
   trust_level: string | null
   summary: string | null
+  short_reason?: string | null
   next_action: string | null
   fraud_flag: boolean
   risk_score: number
-  reasons: { code: string; severity: Severity; title: string; message: string }[]
+  reasons: { code: string; severity: Severity; title: string; short?: string; message: string }[]
   created_at: string
 }
 
@@ -181,6 +186,7 @@ export interface SuiteRow {
   status: 'pending' | 'running' | 'done'
   run_id: number | null
   summary?: string | null
+  short_reason?: string | null
   duration_ms?: number | null
 }
 
@@ -194,14 +200,3 @@ export interface Suite {
   rows: SuiteRow[]
 }
 
-export interface Health {
-  status: string
-  version: string
-  extractor: string
-  extractor_setting: string
-  gemini_configured: boolean
-  gemini_model: string
-  claude_configured: boolean
-  fixtures: number
-  as_of: string
-}

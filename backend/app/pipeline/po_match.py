@@ -168,7 +168,7 @@ def match_po(session: Session, inv: NormInvoice, vendor: dict[str, Any] | None, 
         match_type="ambiguous" if ambiguous else "inferred", po=view, score=top["score"],
         line_match=pair_lines(inv, view["lines"]),
         detail=(f"Best guess {top['po_number']} (score {top['score']:.2f})"
-                + (f", but {viable[1]['po_number']} scores {viable[1]['score']:.2f} — too close to call" if ambiguous else "")),
+                + (f", but {viable[1]['po_number']} scores {viable[1]['score']:.2f}, too close to call" if ambiguous else "")),
     )
     return result
 

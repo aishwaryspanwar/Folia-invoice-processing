@@ -10,7 +10,7 @@ from ..schemas import NormInvoice
 
 
 def tolerance_for(vendor: dict[str, Any] | None, policy: Policy) -> tuple[Decimal, Decimal, str]:
-    """(price_pct, total_pct, source) — a vendor override tightens/loosens both."""
+    """(price_pct, total_pct, source); a vendor override tightens/loosens both."""
     if vendor and vendor.get("tolerance_override_pct"):
         o = Decimal(vendor["tolerance_override_pct"])
         return o, o, f"vendor override for {vendor['name']} ({o}%)"

@@ -71,9 +71,9 @@ def indian_group(int_part: str) -> str:
 
 
 def fmt_inr(d: Decimal | None, symbol: str = "₹") -> str:
-    """₹1,00,000.00 — Indian digit grouping."""
+    """₹1,00,000.00: Indian digit grouping."""
     if d is None:
-        return "—"
+        return "–"
     d = q2(d)
     sign = "-" if d < 0 else ""
     int_part, frac = f"{abs(d):.2f}".split(".")

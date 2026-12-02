@@ -29,7 +29,7 @@ def template_summary(decision: Decision, results: list[RuleResult], vendor: str 
         return (f"{LEAD[decision]}: {who}{amt} matches {po_number or 'its PO'} and passed all {passed} checks. "
                 "No human action is needed.")
     if decision == Decision.APPROVED_WITH_NOTE:
-        return f"{LEAD[decision]}: {who}{amt} is safe to pay. Note — {issues[0].message}"
+        return f"{LEAD[decision]}: {who}{amt} is safe to pay. Note: {issues[0].message}"
     if decision == Decision.REJECTED:
         blocks = [r for r in issues if r.severity == Severity.BLOCK]
         return f"{LEAD[decision]}: {who}{amt}. {blocks[0].message}"

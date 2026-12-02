@@ -17,6 +17,7 @@ from ..config import settings
 from ..db import engine, get_session
 from ..models import Invoice, PurchaseOrder, Review, RuleResultRow, Run, RunEvent
 from ..pipeline.runner import STAGES, run_pipeline
+from ..pipeline.short import short_for, short_reason
 from .demo_catalog import scenario_by_id
 from .outcomes import documents
 
@@ -134,9 +135,15 @@ def list_runs(
     rows = session.exec(stmt.order_by(col(Run.id).desc()).offset((page - 1) * page_size).limit(page_size)).all()
     inv_ids = [r.invoice_id for r in rows if r.invoice_id]
     statuses = {i.id: i.status for i in session.exec(select(Invoice).where(col(Invoice.id).in_(inv_ids))).all()} if inv_ids else {}
+    run_ids = [r.id for r in rows]
+    rules: dict[int, list[RuleResultRow]] = {}
+    if run_ids:
+        for rr in session.exec(select(RuleResultRow).where(col(RuleResultRow.run_id).in_(run_ids))).all():
+            rules.setdefault(rr.run_id, []).append(rr)
     items = []
     for r in rows:
         d = run_row(r)
+        d["short_reason"] = short_reason(r.decision, rules.get(r.id or -1, []))
         d["invoice_status"] = statuses.get(r.invoice_id) if r.invoice_id else None
         items.append(d)
     return {"items": items, "total": total, "page": page, "page_size": page_size}
@@ -157,11 +164,11 @@ def run_detail(run_id: int, session: Session = Depends(get_session)) -> dict[str
             stages[e.stage] = {"status": e.status, "detail": e.detail, "payload": json.loads(e.payload_json or "{}")}
     po = session.get(PurchaseOrder, invoice.po_id) if invoice and invoice.po_id else None
     return {
-        "run": run_row(run),
+        "run": {**run_row(run), "short_reason": short_reason(run.decision, rules)},
         "stage_defs": [{"key": k, "label": v} for k, v in STAGES],
         "stages": stages,
         "events": [event_row(e) for e in events],
-        "rules": [{"code": r.code, "severity": r.severity, "title": r.title, "message": r.message,
+        "rules": [{"code": r.code, "severity": r.severity, "title": r.title, "short": short_for(r), "message": r.message,
                    "evidence": json.loads(r.evidence_json or "{}")} for r in rules],
         "invoice": None if invoice is None else {
             "id": invoice.id, "status": invoice.status, "decision": invoice.decision, "po_id": invoice.po_id,

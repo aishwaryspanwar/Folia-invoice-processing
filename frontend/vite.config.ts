@@ -9,15 +9,7 @@ export default defineConfig({
   plugins: [react(), tailwindcss()],
   resolve: { alias: { '@': path.resolve(__dirname, 'src') } },
   server: { port: 5173, proxy: { '/api': { target: API, changeOrigin: true } } },
-  build: {
-    chunkSizeWarningLimit: 1600,
-    rollupOptions: {
-      output: {
-        manualChunks: {
-          three: ['three', '@react-three/fiber', '@react-three/drei'],
-          pdf: ['react-pdf'],
-        },
-      },
-    },
-  },
+  // No manualChunks: three.js and react-pdf are only reached through lazy imports, so Vite splits them out and
+  // loads each on the page that renders it. Forcing named vendor chunks made every page preload both.
+  build: { chunkSizeWarningLimit: 1600 },
 })

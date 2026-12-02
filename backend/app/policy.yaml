@@ -1,4 +1,4 @@
-# Folia AP policy — loaded at startup, shown read-only in the UI.
+# Folia AP policy: loaded at startup, shown read-only in the UI.
 # Changing a tolerance here changes decisions without touching code.
 company:
   name: "Zamp Demo Industries Pvt Ltd"

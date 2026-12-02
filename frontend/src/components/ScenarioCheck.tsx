@@ -1,52 +1,72 @@
 import { useGSAP } from '@gsap/react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import gsap from 'gsap'
-import { CheckCircle2, Loader2, Play, RotateCcw, XCircle } from 'lucide-react'
+import { AlertTriangle, CheckCircle2, Play, RotateCcw, XCircle } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
-import { Link, useLocation } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
 import { DecisionBadge } from '@/components/DecisionBadge'
+import { Ring } from '@/components/Ring'
 import { SectionHeader } from '@/components/Meters'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogTrigger } from '@/components/ui/dialog'
 import { api } from '@/lib/api'
-import { ms } from '@/lib/format'
+import { scrollToElement } from '@/lib/smoothScroll'
+import { DECISION_META, ms } from '@/lib/format'
 import type { Decision, SuiteRow } from '@/lib/types'
 import { burst, EASE, shake } from '@/lib/motion'
 import { cn, prefersReducedMotion } from '@/lib/utils'
 
 gsap.registerPlugin(useGSAP)
 
+/** Expected and actual in one cell: one badge when they agree, both (with a warning) when they don't. */
+function Result({ r }: { r: SuiteRow }) {
+  if (r.status === 'pending') return <span className="text-[12px] text-ink-500">Queued</span>
+  if (r.status === 'running') return <span className="inline-flex items-center gap-1.5 text-[12px] text-pine-deep"><Ring className="size-3.5" />Running</span>
+  if (r.passed) return <span className="inline-flex animate-[fade-in_250ms_ease-out]"><DecisionBadge decision={r.actual as Decision} /></span>
+  return (
+    <span className="inline-flex animate-[fade-in_250ms_ease-out] flex-wrap items-center gap-1.5" title={`Expected ${DECISION_META[r.expected].label}`}>
+      <AlertTriangle className="size-4 text-bad" aria-label="Does not match" />
+      <DecisionBadge decision={r.actual as Decision} />
+      <span className="text-[11px] text-ink-500">expected</span>
+      <DecisionBadge decision={r.expected} />
+    </span>
+  )
+}
+
 function Row({ r }: { r: SuiteRow }) {
   const ref = useRef<HTMLTableRowElement>(null)
+  const nav = useNavigate()
   useGSAP(() => {
     if (prefersReducedMotion() || r.status !== 'done') return
-    gsap.fromTo(ref.current, { backgroundColor: r.passed ? 'rgba(52,211,153,0.14)' : 'rgba(248,113,113,0.16)' }, { backgroundColor: 'rgba(0,0,0,0)', duration: 1.1, ease: 'power2.out' })
-    gsap.fromTo(ref.current!.querySelector('[data-mark]'), { scale: 0 }, { scale: 1, duration: 0.45, ease: 'back.out(2.5)' })
+    gsap.fromTo(ref.current!.querySelector('[data-mark]'), { scale: 0 }, { scale: 1, duration: 0.3, ease: 'back.out(2.5)' })
   }, { dependencies: [r.status], scope: ref })
+  const reason = r.short_reason ?? r.summary
+  // the whole row opens the run; the title is the real link for keyboard and screen reader users
   return (
-    <tr ref={ref} data-row className="border-b border-ink-700">
+    <tr
+      ref={ref}
+      data-row
+      onClick={(e) => { if (r.run_id && !(e.target as HTMLElement).closest('a')) nav(`/runs/${r.run_id}`) }}
+      className={cn('group border-b border-ink-700 transition-colors duration-200 ease-out-cubic', r.run_id && 'cursor-pointer hover:bg-forest/[0.03] focus-within:bg-forest/[0.03]')}
+    >
       <td className="px-4 py-3 font-mono text-[12px] text-ink-400">{r.id}</td>
       <td className="px-4 py-3">
-        <p className="font-medium">{r.title}</p>
-        {r.summary && <p className="mt-0.5 line-clamp-1 max-w-xl text-[12px] text-ink-500">{r.summary}</p>}
-      </td>
-      <td className="px-4 py-3"><DecisionBadge decision={r.expected} /></td>
-      <td className="px-4 py-3">
-        {r.status === 'pending' && <span className="text-[12px] text-ink-500">Queued</span>}
-        {r.status === 'running' && <span className="inline-flex items-center gap-1.5 text-[12px] text-accent"><Loader2 className="size-3.5 animate-spin" />Running</span>}
-        {r.status === 'done' && <DecisionBadge decision={r.actual as Decision} />}
-      </td>
-      <td className="px-4 py-3 text-[12px] text-ink-400 tnum">{r.status === 'done' ? ms(r.duration_ms) : ''}</td>
-      <td className="px-4 py-3">
-        {r.status === 'done' && (
-          <span data-mark className="inline-flex">
-            {r.passed ? <CheckCircle2 className="size-5 text-ok" /> : <XCircle className="size-5 text-bad" />}
-          </span>
+        {r.run_id ? <Link to={`/runs/${r.run_id}`} className="link-grow font-medium">{r.title}</Link> : <p className="font-medium">{r.title}</p>}
+        {reason && (
+          <p className="mt-0.5 line-clamp-1 max-w-xl text-[12px] text-ink-500 opacity-0 transition-opacity duration-200 ease-out-cubic group-hover:opacity-100 group-focus-within:opacity-100 [@media(hover:none)]:opacity-100" title={r.summary ?? undefined}>
+            {reason}
+          </p>
         )}
       </td>
+      <td className="px-4 py-3"><Result r={r} /></td>
+      <td className="px-4 py-3 text-[12px] text-ink-400 tnum">{r.status === 'done' ? ms(r.duration_ms) : ''}</td>
       <td className="px-4 py-3 text-right">
-        {r.run_id && <Link to={`/runs/${r.run_id}`} className="text-[12px] text-ink-400 hover:text-accent">View run →</Link>}
+        {r.status === 'done' && (
+          <span data-mark className="inline-flex">
+            {r.passed ? <CheckCircle2 className="size-5 text-ok" aria-label="Matches" /> : <XCircle className="size-5 text-bad" aria-label="Does not match" />}
+          </span>
+        )}
       </td>
     </tr>
   )
@@ -76,7 +96,7 @@ export function ScenarioCheck() {
   useEffect(() => {
     if (hash !== '#check' || !ready || scrolled.current) return
     scrolled.current = true
-    requestAnimationFrame(() => section.current?.scrollIntoView({ block: 'start' }))
+    requestAnimationFrame(() => { if (section.current) scrollToElement(section.current) })
   }, [hash, ready])
 
   const score = useRef<HTMLSpanElement>(null)
@@ -85,7 +105,7 @@ export function ScenarioCheck() {
     if (suite && suite.status !== 'completed') wasRunning.current = true
     if (suite?.status === 'completed') {
       qc.invalidateQueries({ predicate: (q) => q.queryKey[0] !== 'suite' })
-      // peak-end rule: the end of the suite is what people remember — make a clean run feel like one
+      // peak-end rule: the end of the suite is what people remember, so make a clean run feel like one
       if (wasRunning.current && score.current && !prefersReducedMotion()) {
         wasRunning.current = false
         const allPass = suite.passed === suite.rows.length
@@ -98,7 +118,7 @@ export function ScenarioCheck() {
 
   const start = useMutation({
     mutationFn: api.startSuite,
-    onSuccess: ({ suite_id }) => setSuiteId(suite_id),
+    onSuccess: ({ suite_id }) => { setSuiteId(suite_id); toast.success('Running all nine scenarios', { description: 'From a clean slate, S1 to S9.' }) },
     onError: (e: Error) => toast.error('Could not start suite', { description: e.message }),
   })
   const [confirm, setConfirm] = useState(false)
@@ -142,7 +162,7 @@ export function ScenarioCheck() {
             <Dialog open={confirmRun} onOpenChange={setConfirmRun}>
               <DialogTrigger asChild>
                 <Button variant="primary" size="sm" disabled={!!running || start.isPending}>
-                  {running ? <Loader2 className="animate-spin" /> : <Play />} {running ? 'Running…' : 'Run all scenarios'}
+                  {running ? <Ring className="size-4" /> : <Play />} {running ? 'Running' : 'Run all scenarios'}
                 </Button>
               </DialogTrigger>
               <DialogContent title="Run all nine scenarios?" description="This starts from a clean slate: current runs, reviews and approvals are cleared first, then S1 → S9 run in order.">
@@ -155,10 +175,7 @@ export function ScenarioCheck() {
           </div>
         }
       />
-      <p className="mb-6 max-w-2xl text-[16px] text-ink-400">
-        Resets the demo data, then runs all nine invoices through the real pipeline in order and compares each decision
-        with the expected one. The same check runs in CI as a pytest.
-      </p>
+      <p className="mb-6 text-[15px] text-ink-400">Nine scenarios, scored against the expected decision.</p>
 
       {suite ? (
         <div className="glass overflow-hidden">
@@ -167,23 +184,26 @@ export function ScenarioCheck() {
               <span ref={score} className={cn('inline-block font-display text-[48px] font-medium tracking-tight tnum', allPassed ? 'text-ok' : suite.status === 'completed' ? 'text-bad' : 'text-ink-100')}>
                 {suite.passed ?? 0}/{suite.rows.length}
               </span>
-              <span className="text-[13px] text-ink-400">{suite.status === 'completed' ? (allPassed ? 'all scenarios match expected decisions' : 'scenarios match') : `running ${done}/${suite.rows.length}…`}</span>
+              <span className="text-[13px] text-ink-400">{suite.status === 'completed' ? (allPassed ? 'all match' : 'match') : `running ${done}/${suite.rows.length}`}</span>
             </div>
-            <span className="text-[12px] text-ink-500">extractor: {suite.extractor}</span>
+            <span className="text-[12px] text-ink-500">Extractor: {suite.extractor}</span>
           </div>
-          <table className="w-full text-[13px]">
+          <div className="overflow-x-auto">
+          <table className="w-full min-w-[560px] text-[13px]">
             <thead>
               <tr className="border-b border-ink-700 text-left text-[11px] uppercase tracking-wider text-ink-500">
-                {['#', 'Scenario', 'Expected', 'Actual', 'Time', '', ''].map((h, i) => <th key={i} className="px-4 py-2 font-medium">{h}</th>)}
+                {['#', 'Scenario', 'Result', 'Time'].map((h) => <th key={h} className="px-4 py-2 font-medium">{h}</th>)}
+                <th className="px-4 py-2 text-right font-medium"><span className="sr-only">Matches expected</span></th>
               </tr>
             </thead>
             <tbody>{suite.rows.map((r) => <Row key={r.id} r={r} />)}</tbody>
           </table>
+          </div>
         </div>
       ) : (
         <div className="glass flex items-center gap-4 px-6 py-5">
           <Play className="size-6 shrink-0 text-accent" />
-          <p className="text-sm text-ink-400"><span className="font-medium text-ink-100">No check run yet.</span> “Run all scenarios” takes a few seconds and uses the same pipeline as uploads; only the pause between stages is shortened.</p>
+          <p className="text-sm text-ink-400"><span className="font-medium text-ink-100">No check run yet.</span> Takes a few seconds.</p>
         </div>
       )}
     </section>

@@ -22,7 +22,7 @@ export function AuditTimeline({ events }: { events: RunEvent[] }) {
       <div className="grid grid-cols-[34px_100px_92px_120px_1fr] gap-3 border-b border-ink-700 bg-ink-800 px-3 py-2 text-[11px] font-medium uppercase tracking-wider text-ink-500">
         <span>#</span><span>Time</span><span>Stage</span><span>Event</span><span>Detail</span>
       </div>
-      <ol className="divide-y divide-white/[0.04] font-mono text-[11.5px]">
+      <ol className="divide-y divide-ink-700 font-mono text-[11.5px]">
         {events.map((e) => {
           const hasPayload = e.payload && Object.keys(e.payload).length > 0
           return (

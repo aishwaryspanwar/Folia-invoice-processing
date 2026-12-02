@@ -47,7 +47,7 @@ def _r(code: str, sev: Severity, title: str, msg: str, **ev: Any) -> RuleResult:
 
 
 def _m(v: str | Decimal | None) -> str:
-    return fmt_inr(Decimal(v)) if v not in (None, "") else "—"
+    return fmt_inr(Decimal(v)) if v not in (None, "") else "–"
 
 
 # ---------------------------------------------------------------------------------------------
@@ -90,13 +90,13 @@ def r02_arithmetic(c: RuleContext) -> RuleResult:
 
 def r03_grounding(c: RuleContext) -> RuleResult:
     if c.doc_kind != "digital" or not c.verification.get("grounding_performed"):
-        return _r("R03", W, "Scanned — values not grounded",
+        return _r("R03", W, "Scanned: values not grounded",
                   "This is a scanned image, so the extracted values can't be cross-checked against a text layer. "
                   "We rely on the arithmetic checks instead.")
     failed = c.verification.get("grounding_failed", [])
     if failed:
         return _r("R03", H, "Extracted values not found in document",
-                  f"The extracted {', '.join(failed)} could not be found in the PDF's text — the extraction may be wrong.",
+                  f"The extracted {', '.join(failed)} could not be found in the PDF's text, so the extraction may be wrong.",
                   failed=failed)
     return _r("R03", P, "Values grounded in the PDF",
               "Invoice number, totals and GSTIN were all found verbatim in the PDF text.")
@@ -148,8 +148,8 @@ def r06_bank(c: RuleContext) -> RuleResult:
     acct_diff = inv.bank_account is not None and inv.bank_account != v["bank_account"]
     ifsc_diff = inv.ifsc is not None and inv.ifsc != v["ifsc"]
     if acct_diff or ifsc_diff:
-        return _r("R06", H, "Bank details changed — fraud risk",
-                  f"The invoice asks for payment to account {inv.bank_account or '—'} (IFSC {inv.ifsc or '—'}), but "
+        return _r("R06", H, "Bank details changed: fraud risk",
+                  f"The invoice asks for payment to account {inv.bank_account or '–'} (IFSC {inv.ifsc or '–'}), but "
                   f"{v['name']}'s verified account is {v['bank_account']} (IFSC {v['ifsc']}). Changed bank details are "
                   "the #1 invoice-fraud pattern.",
                   invoice_account=inv.bank_account, invoice_ifsc=inv.ifsc,
@@ -208,7 +208,7 @@ def r10_price(c: RuleContext) -> RuleResult:
     if not rc.get("performed"):
         return _r("R10", I, "Prices not compared", rc.get("reason", "No PO to compare prices against."))
     if rc["mode"] == "header":
-        return _r("R10", I, "Bundled invoice — header-level check",
+        return _r("R10", I, "Bundled invoice: header-level check",
                   "The invoice bills one bundled line against a multi-line PO, so prices are checked at total level (R12).")
     tol = rc["price_tolerance_pct"]
     over = [x for x in rc["lines"] if x["price_status"] == "over"]
@@ -224,8 +224,8 @@ def r10_price(c: RuleContext) -> RuleResult:
         parts = [f"'{x['description']}' at {_m(x['invoice_unit_price'])} vs PO {_m(x['po_unit_price'])} (+{x['variance_pct']}%)"
                  for x in within]
         return _r("R10", W, "Small price variance (within tolerance)",
-                  "; ".join(parts) + f". That's inside the {tol}% tolerance ({rc['tolerance_source']}), so it can be paid — "
-                  "but worth telling procurement.", tolerance_pct=tol)
+                  "; ".join(parts) + f". That's inside the {tol}% tolerance ({rc['tolerance_source']}), so it can be paid, "
+                  "but it is worth telling procurement.", tolerance_pct=tol)
     under = [x for x in rc["lines"] if x["price_status"] == "under"]
     return _r("R10", P, "Prices match PO",
               f"All {len(rc['lines'])} line prices match the PO" + (" (some are below PO price)." if under else " exactly."))
@@ -260,7 +260,7 @@ def r12_balance(c: RuleContext) -> RuleResult:
                   **h)
     if not h["within_balance"]:
         return _r("R12", W, "Slightly over PO balance (within tolerance)",
-                  f"Invoice bills {_m(h['invoice_pretax'])} vs {_m(h['remaining'])} remaining on {po['po_number']} — "
+                  f"Invoice bills {_m(h['invoice_pretax'])} vs {_m(h['remaining'])} remaining on {po['po_number']}: "
                   f"{_m(h['over_by'])} over, within the {_m(h['tolerance_amount'])} tolerance ({h['tolerance_basis']}).", **h)
     after = Decimal(h["remaining"]) - Decimal(h["invoice_pretax"])
     return _r("R12", P, "Within PO balance",

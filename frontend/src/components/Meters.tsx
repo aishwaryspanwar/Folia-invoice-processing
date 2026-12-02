@@ -80,7 +80,7 @@ export function SegGauge({ parts, size = 180, segments = 40, children }: {
 /** "01  Title" section header: a numbered dark pill, the title, optional controls on the right. */
 export function SectionHeader({ index, title, right, className }: { index?: number; title: string; right?: React.ReactNode; className?: string }) {
   return (
-    <div className={cn('mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-ink-700 pb-3', className)}>
+    <div data-parallax="-0.05" className={cn('mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-ink-700 pb-3', className)}>
       <div className="flex items-center gap-3">
         {index !== undefined && <span className="eyebrow tnum">0{index}</span>}
         <h2 className="text-[18px] font-medium text-ink-100">{title}</h2>

@@ -1,4 +1,4 @@
-"""Folia — FastAPI app. Serves the API and the built React SPA from one process."""
+"""Folia FastAPI app. Serves the API and the built React SPA from one process."""
 from __future__ import annotations
 
 import logging
@@ -40,7 +40,7 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
     yield
 
 
-app = FastAPI(title="Folia — Invoice Processing Agent", version=VERSION, lifespan=lifespan)
+app = FastAPI(title="Folia: Invoice Processing Agent", version=VERSION, lifespan=lifespan)
 app.include_router(runs.router)
 app.include_router(review.router)
 app.include_router(data.router)
@@ -86,7 +86,7 @@ def health() -> dict[str, Any]:
 @app.exception_handler(Exception)
 async def unhandled(_req: Any, exc: Exception) -> JSONResponse:
     log.exception("unhandled error: %s", exc)
-    return JSONResponse({"detail": "Internal error — see server logs"}, status_code=500)
+    return JSONResponse({"detail": "Internal error. See the server logs"}, status_code=500)
 
 
 # ---- SPA ------------------------------------------------------------------------------------
@@ -104,5 +104,5 @@ def spa(full_path: str) -> FileResponse:
         return FileResponse(candidate)
     index = dist / "index.html"
     if not index.exists():
-        raise HTTPException(404, "Frontend not built — run `npm run build` in /frontend")
+        raise HTTPException(404, "Frontend not built. Run `npm run build` in /frontend")
     return FileResponse(index)

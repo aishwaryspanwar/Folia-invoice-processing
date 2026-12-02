@@ -1,4 +1,4 @@
-"""Pipeline orchestration. Every stage writes events to run_events — the single source of truth
+"""Pipeline orchestration. Every stage writes events to run_events, the single source of truth
 for the live view (SSE), the audit trail and the dashboard.
 
 Runs are processed one at a time, like a queue: PO balances are read during reconciliation and written
@@ -121,7 +121,7 @@ def _run(run_id: int, delay_ms: int | None) -> str | None:
 
         def stage(key: str, fn: Callable[[], tuple[str, dict[str, Any]] | None], always: bool = False) -> None:
             if broken["flag"] and not always:
-                ev.emit(key, "stage_skipped", "Skipped — an earlier stage could not complete")
+                ev.emit(key, "stage_skipped", "Skipped: an earlier stage could not complete")
                 return
             ev.emit(key, "stage_started", f"{STAGE_LABEL[key]}…")
             if delay:
@@ -132,7 +132,7 @@ def _run(run_id: int, delay_ms: int | None) -> str | None:
                     return  # stage emitted its own terminal event
                 detail, payload = out
                 ev.emit(key, "stage_completed", detail, payload)
-            except Exception as exc:  # never crash the run — degrade to human review
+            except Exception as exc:  # never crash the run; degrade to human review
                 log.exception("stage %s failed for run %s", key, run_id)
                 s.rollback()
                 broken["flag"] = True
@@ -206,7 +206,7 @@ def _run(run_id: int, delay_ms: int | None) -> str | None:
             run.trust_level = v["trust_level"]
             s.add(run)
             s.commit()
-            return (f"Trust {v['trust_level'].upper()} — {v['passed_count']}/{v['total_count']} checks passed", v)
+            return (f"Trust {v['trust_level'].upper()}: {v['passed_count']}/{v['total_count']} checks passed", v)
 
         stage("verify", do_verify)
 
@@ -280,7 +280,7 @@ def _run(run_id: int, delay_ms: int | None) -> str | None:
             results = run_rules(ctx) + extra_results
             st["results"] = results
             counts = {sev.value: sum(1 for r in results if r.severity == sev) for sev in Severity}
-            return (f"{len(results)} rules evaluated — " + ", ".join(f"{v} {SEV_WORD.get(k, k)}" for k, v in counts.items() if v),
+            return (f"{len(results)} rules evaluated: " + ", ".join(f"{v} {SEV_WORD.get(k, k)}" for k, v in counts.items() if v),
                     {"results": [r.model_dump(mode="json") for r in results], "counts": counts})
 
         stage("rules", do_rules, always=True)
@@ -318,7 +318,7 @@ def _run(run_id: int, delay_ms: int | None) -> str | None:
             for r in results:
                 s.add(RuleResultRow(run_id=run_id, code=r.code, severity=r.severity.value, title=r.title,
                                     message=r.message, evidence_json=json.dumps(r.evidence, default=str)))
-            bill: dict[str, Any] = {"applied": False, "reason": "not approved — PO balance untouched"}
+            bill: dict[str, Any] = {"applied": False, "reason": "not approved, so the PO balance is untouched"}
             s.flush()
             if decision in (Decision.APPROVED, Decision.APPROVED_WITH_NOTE):
                 bill = billing.apply_billing(s, invoice)
@@ -331,7 +331,7 @@ def _run(run_id: int, delay_ms: int | None) -> str | None:
                 _supersede(s, run.retry_of, run_id)
             s.commit()  # invoice + rule results + PO balance + run (+ the retried item leaving the queue) at once
             st["decision"] = decision
-            return (f"{decision.value.replace('_', ' ')} — {summary}",
+            return (f"{decision.value.replace('_', ' ')}. {summary}",
                     {"decision": decision.value, "summary": summary, "summary_source": summary_source,
                      "next_action": action, "trust_level": run.trust_level, "invoice_id": invoice.id,
                      "billing": bill})

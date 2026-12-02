@@ -14,12 +14,12 @@ from ..money import from_str, q2, to_str
 def apply_billing(session: Session, invoice: Invoice) -> dict[str, Any]:
     """Consume PO balance + line quantities for an approved invoice. Idempotent (invoice.billed guard).
 
-    Does NOT commit — the caller commits together with the status change, so either both happen or neither.
+    Does NOT commit: the caller commits together with the status change, so either both happen or neither.
     """
     if invoice.billed:
         return {"applied": False, "reason": "already billed"}
     if invoice.po_id is None:
-        return {"applied": False, "reason": "no PO linked — non-PO invoice, nothing to consume"}
+        return {"applied": False, "reason": "no PO linked (non-PO invoice), so nothing to consume"}
     po = session.get(PurchaseOrder, invoice.po_id)
     if po is None:
         return {"applied": False, "reason": "PO not found"}

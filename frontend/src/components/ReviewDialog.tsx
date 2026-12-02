@@ -41,11 +41,13 @@ function reasonStats(raw: string) {
   return { text, length: text.length, letters: text.replace(/ /g, '').length }
 }
 
-export function ReviewDialog({ invoiceId, action, trigger, onDone }: {
+export function ReviewDialog({ invoiceId, action, trigger, onDone, beforeRemove }: {
   invoiceId: number
   action: Action
   trigger: React.ReactNode
   onDone?: () => void
+  /** runs after the dialog closes and before the card leaves the queue, e.g. a collapse animation */
+  beforeRemove?: () => Promise<void>
 }) {
   const [open, setOpen] = useState(false)
   const [reason, setReason] = useState('')
@@ -61,13 +63,14 @@ export function ReviewDialog({ invoiceId, action, trigger, onDone }: {
   const m = useMutation({
     mutationFn: () => api.review(invoiceId, action, stats.text),
     onMutate: () => setServerError(null),
-    onSuccess: () => {
+    onSuccess: async () => {
       toast.success(action === 'reject' ? 'Invoice rejected' : 'Invoice approved', { description: 'Logged to the audit trail.' })
-      // the card leaves the queue the moment the server confirms (removing it earlier would unmount this dialog)
-      qc.setQueryData<QueueItem[]>(['queue'], (prev) => prev?.filter((q) => q.invoice_id !== invoiceId))
       setOpen(false)
       setReason('')
       setTried(false)
+      // the card folds away first, then leaves the queue (removing it earlier would unmount this dialog mid-close)
+      await beforeRemove?.()
+      qc.setQueryData<QueueItem[]>(['queue'], (prev) => prev?.filter((q) => q.invoice_id !== invoiceId))
       qc.invalidateQueries()
       onDone?.()
     },
@@ -127,7 +130,7 @@ export function ReviewDialog({ invoiceId, action, trigger, onDone }: {
           <div className="mt-5 flex justify-end gap-2">
             <Button type="button" variant="ghost" onClick={() => setOpen(false)}>Cancel</Button>
             <Button type="submit" variant={c.variant} disabled={m.isPending} aria-disabled={!valid} className={valid ? '' : 'opacity-50'}>
-              {m.isPending ? 'Saving…' : c.cta}
+              {m.isPending ? 'Saving' : c.cta}
             </Button>
           </div>
         </form>

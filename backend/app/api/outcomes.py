@@ -1,4 +1,4 @@
-"""Where each invoice *document* stands now — the one rule the dashboard's counts, money and filters share.
+"""Where each invoice *document* stands now: the one rule the dashboard's counts, money and filters share.
 
 A document is one PDF (by file hash): submitting the same file twice is still one invoice. Its outcome is the
 best current status across its runs, after any reviewer decision: if any submission got paid, the document

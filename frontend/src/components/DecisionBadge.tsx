@@ -46,9 +46,9 @@ export function TrustMeter({ level }: { level: 'high' | 'medium' | 'low' | null 
   const v = level === 'high' ? 1 : level === 'medium' ? 0.6 : level === 'low' ? 0.25 : 0
   const color = level === 'high' ? undefined : level === 'medium' ? FILL.note : FILL.bad
   return (
-    <div className="flex items-center gap-2.5" title="Extraction trust — derived from arithmetic, grounding and GSTIN checks, never from model confidence">
+    <div className="flex items-center gap-2.5" title="Extraction trust: derived from arithmetic, grounding and GSTIN checks, never from model confidence">
       <SegMeter value={v} segments={10} height={14} color={color} className="w-[72px]" label="Extraction trust" />
-      <span className="text-xs font-medium capitalize text-ink-300">{level ?? '—'}</span>
+      <span className="text-xs font-medium capitalize text-ink-300">{level ?? '–'}</span>
     </div>
   )
 }

@@ -1,4 +1,4 @@
-# Render Blueprint — one Docker web service (API + SPA). Free plan disk is ephemeral:
+# Render Blueprint: one Docker web service (API + SPA). Free plan disk is ephemeral:
 # the SQLite DB re-seeds itself on every cold start, which is what a demo wants anyway.
 services:
   - type: web

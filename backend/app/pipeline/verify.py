@@ -1,7 +1,7 @@
 """Verification: treat extraction as untrusted until objective checks pass.
 
 Trust is derived from arithmetic, grounding against the PDF text layer, GSTIN checksums and
-required fields — never from the model's self-reported confidence.
+required fields, never from the model's self-reported confidence.
 """
 from __future__ import annotations
 
@@ -165,7 +165,7 @@ def verify(x: ExtractedInvoice, text_layer: str | None, doc_kind: str, policy: P
                 grounding_failed.append("vendor GSTIN")
     else:
         checks.append(_check("grounding", "grounding", None,
-                             "Scanned document — no text layer to ground against; relying on arithmetic checks"))
+                             "Scanned document: no text layer to ground against, so relying on arithmetic checks"))
 
     # --- GSTIN ----------------------------------------------------------------------------
     gstin_issues: list[str] = []

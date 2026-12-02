@@ -11,7 +11,7 @@
       "expected": "APPROVED",
       "headline": false,
       "total": "99120.00",
-      "talk_track": "Baseline: every check passes, money moves with zero human touch — and the PO balance drops."
+      "talk_track": "Baseline: every check passes, money moves with zero human touch, and the PO balance drops."
     },
     {
       "id": "S2",
@@ -28,8 +28,8 @@
     },
     {
       "id": "S3",
-      "title": "Split PO — part 1",
-      "description": "₹60,000.00 against a ₹1,00,000.00 PO. Approved — PO balance drops to ₹40,000.00.",
+      "title": "Split PO: part 1",
+      "description": "₹60,000.00 against a ₹1,00,000.00 PO. Approved, and the PO balance drops to ₹40,000.00.",
       "file": "S3_split-po-part-1.pdf",
       "sha256": "c94da2403c7960b8f57b4bbb245fb6339230492d11a59e226e4979307771144e",
       "vendor": "Bharat Steel Components Ltd",
@@ -41,7 +41,7 @@
     },
     {
       "id": "S4",
-      "title": "Split PO — over-billing",
+      "title": "Split PO: over-billing",
       "description": "Second invoice bills ₹50,000.00 but only ₹40,000.00 (800 units) remain on the PO.",
       "file": "S4_split-po-over-billing.pdf",
       "sha256": "ba65b9576b7b7a941195740445d9f1cede593d42b5b3e3f22be66dd4247009ae",
@@ -63,12 +63,12 @@
       "expected": "REJECTED",
       "headline": true,
       "total": "104430.00",
-      "talk_track": "Different number, different date — same invoice. Normalizing the number catches it before we pay twice."
+      "talk_track": "Different number, different date, same invoice. Normalizing the number catches it before we pay twice."
     },
     {
       "id": "S6",
       "title": "Bank account changed",
-      "description": "Perfect PO match — but the invoice asks for payment to a new bank account.",
+      "description": "Perfect PO match, but the invoice asks for payment to a new bank account.",
       "file": "S6_bank-account-changed.pdf",
       "sha256": "cb5800f3d0b6e125813165fd1691f19c30bb5dd99f6f109660dc3e453488be6d",
       "vendor": "Evergreen Facility Management Pvt Ltd",
@@ -89,7 +89,7 @@
       "expected": "NEEDS_REVIEW",
       "headline": true,
       "total": "35990.00",
-      "talk_track": "The extractor misreads a smudged 3 as an 8. We don't trust it — the maths doesn't add up, so trust drops to LOW and a person checks. We still suggest the likely PO."
+      "talk_track": "The extractor misreads a smudged 3 as an 8. We don't trust it: the maths doesn't add up, so trust drops to LOW and a person checks. We still suggest the likely PO."
     },
     {
       "id": "S8",
@@ -102,7 +102,7 @@
       "expected": "NEEDS_REVIEW",
       "headline": false,
       "total": "165200.00",
-      "talk_track": "Tax looks right in total, but it's the wrong kind — we'd lose the input tax credit."
+      "talk_track": "Tax looks right in total, but it's the wrong kind, so we'd lose the input tax credit."
     },
     {
       "id": "S9",
@@ -115,7 +115,7 @@
       "expected": "REJECTED",
       "headline": false,
       "total": "153400.00",
-      "talk_track": "Policy says no — automatically and with the reason on record."
+      "talk_track": "Policy says no, automatically and with the reason on record."
     }
   ]
 }

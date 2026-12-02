@@ -1,5 +1,5 @@
 import type {
-  Health, PO, PolicyResponse, QueueItem, RunDetail, RunRow, Scenario, Stats, Suite,
+  PO, PolicyResponse, QueueItem, RunDetail, RunRow, Scenario, Stats, Suite,
 } from './types'
 
 export class ApiError extends Error {
@@ -33,7 +33,6 @@ const post = <T,>(path: string, body?: unknown) =>
   })
 
 export const api = {
-  health: () => req<Health>('/api/health'),
   upload: (file: File) => {
     const fd = new FormData()
     fd.append('file', file)

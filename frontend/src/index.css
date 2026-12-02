@@ -1,13 +1,12 @@
 @import "tailwindcss";
 
 /* Visual language: a light, soft green-white page with white bento cards; deep forest (#132C24) for the
-   hero, header band, feature cards and footer, with subtle vertical light stripes; lime (#B2ED97) for the
-   primary action and key numbers on dark; pine (#397B68) as the accent on light. Inter (optical sizing gives
-   the Display cut at large sizes) for headings and stats, Instrument Serif italic for one accent word per
-   headline, Inter Tight for body and UI. Lime is only ever text on dark surfaces (contrast). */
+   hero, feature sections and footer; lime (#B2ED97) for the primary action and key numbers on dark; pine
+   (#397B68) as the accent on light. Google Sans for headings, numbers, body and UI; Instrument Serif italic
+   for one accent word per headline. Lime is only ever text on dark surfaces (contrast). */
 @theme {
-  --font-display: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
-  --font-sans: "Inter Tight Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Google Sans Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Google Sans Variable", ui-sans-serif, system-ui, sans-serif;
   --font-serif: "Instrument Serif", ui-serif, Georgia, serif;
   --font-mono: "Geist Mono Variable", ui-monospace, monospace;
 
@@ -22,6 +21,7 @@
   --color-grey: #6d6d6d;
 
   /* neutral scale, light theme: 100 = strongest text (forest) … 950 = page background */
+  --ease-out-cubic: cubic-bezier(0.33, 1, 0.68, 1);
   --color-ink-950: #f2f5f0;
   --color-ink-900: #eaefe8;
   --color-ink-850: #ffffff;
@@ -59,6 +59,7 @@
 
 :root {
   color-scheme: light;
+  --header-h: 64px; /* overwritten with the measured header height by Layout */
 }
 
 html,
@@ -177,7 +178,9 @@ h3,
 }
 
 /* on forest surfaces the focus ring is lime, so it stays visible */
-.on-forest :focus-visible {
+.on-forest :focus-visible,
+[data-surface="dark"] :focus-visible,
+.forest-surface :focus-visible {
   outline-color: var(--color-lime);
 }
 
@@ -195,11 +198,225 @@ input:focus-visible {
   animation: pulse-ring 1.2s var(--ease-out-expo) infinite;
 }
 
+/* ---- micro-interactions (all 150-300 ms, easeOutCubic, transform and opacity only) ---- */
+
+/* text links: the underline grows left to right, an arrow nudges 3px, the colour shifts to Pine (Lime on dark) */
+.link-grow {
+  background-image: linear-gradient(currentColor, currentColor);
+  background-position: 0 100%;
+  background-repeat: no-repeat;
+  background-size: 0% 1px;
+  padding-bottom: 1px;
+  transition: background-size 250ms var(--ease-out-cubic), color 200ms var(--ease-out-cubic);
+}
+.link-grow {
+  position: relative;
+}
+/* a bigger hit area than the text, without moving anything: 44px tall targets on touch screens */
+.link-grow::after {
+  content: "";
+  position: absolute;
+  inset: -12px -6px;
+}
+.link-grow:hover,
+.link-grow:focus-visible {
+  background-size: 100% 1px;
+  color: var(--color-pine-deep);
+}
+:is(.on-forest, [data-surface="dark"], .forest-surface) .link-grow:hover,
+:is(.on-forest, [data-surface="dark"], .forest-surface) .link-grow:focus-visible {
+  color: var(--color-lime);
+}
+.link-arrow {
+  display: inline-block;
+  transition: transform 200ms var(--ease-out-cubic);
+}
+:is(.link-grow, .group):hover .link-arrow,
+:is(.link-grow, .group):focus-visible .link-arrow {
+  transform: translateX(3px);
+}
+
+/* tooltips (components/Tip.tsx): shown on hover and on keyboard focus */
+.tip {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 50%;
+  z-index: 50;
+  width: max-content;
+  max-width: 16rem;
+  translate: -50% 4px;
+  opacity: 0;
+  pointer-events: none;
+  border-radius: 8px;
+  background: var(--color-forest);
+  padding: 6px 10px;
+  font-size: 12.5px;
+  font-weight: 400;
+  line-height: 1.4;
+  letter-spacing: normal;
+  text-transform: none;
+  color: #ffffff;
+  white-space: normal;
+  text-align: left;
+  box-shadow: 0 8px 24px -8px rgb(19 44 36 / 0.45);
+  transition: opacity 180ms var(--ease-out-cubic), translate 180ms var(--ease-out-cubic);
+}
+.tip-host:hover > .tip,
+.tip-host:focus-visible > .tip,
+.tip-host:focus-within > .tip {
+  opacity: 1;
+  translate: -50% 0;
+}
+
+/* tags: brighten on hover or focus */
+.tag-pill {
+  transition: color 180ms var(--ease-out-cubic), background-color 180ms var(--ease-out-cubic), box-shadow 180ms var(--ease-out-cubic);
+}
+.tag-pill:hover,
+.tag-pill:focus-visible {
+  color: #ffffff;
+  background-color: rgb(255 255 255 / 0.08);
+  --tw-ring-color: rgb(178 237 151 / 0.5);
+}
+
+/* cards that lift: transform and shadow only */
+.lift {
+  transition: transform 250ms var(--ease-out-cubic), box-shadow 250ms var(--ease-out-cubic), border-color 250ms var(--ease-out-cubic), background-color 200ms var(--ease-out-cubic);
+}
+.lift:hover,
+.lift:focus-within {
+  transform: translateY(var(--lift, -4px));
+}
+.lift:active {
+  transform: translateY(var(--lift, -4px)) scale(0.98);
+}
+/* a card that holds buttons lifts less and does not squeeze when pressed */
+.lift-soft { --lift: -2px; }
+.lift-soft:active { transform: translateY(-2px); }
+
+@keyframes pulse-once {
+  50% { transform: scale(1.08); }
+}
+@keyframes pop-in {
+  from { transform: scale(0.4); opacity: 0; }
+  70% { transform: scale(1.15); opacity: 1; }
+  to { transform: scale(1); }
+}
+@keyframes fade-in {
+  from { opacity: 0; }
+}
+
+/* drop zone: an animated dashed border while a file is dragged over */
+@keyframes dash-march {
+  to { background-position: 16px 0, -16px 100%, 0 -16px, 100% 16px; }
+}
+.drop-dashes {
+  background-image:
+    linear-gradient(90deg, var(--color-lime) 50%, transparent 0),
+    linear-gradient(90deg, var(--color-lime) 50%, transparent 0),
+    linear-gradient(0deg, var(--color-lime) 50%, transparent 0),
+    linear-gradient(0deg, var(--color-lime) 50%, transparent 0);
+  background-repeat: repeat-x, repeat-x, repeat-y, repeat-y;
+  background-size: 16px 2px, 16px 2px, 2px 16px, 2px 16px;
+  background-position: 0 0, 0 100%, 0 0, 100% 0;
+  animation: dash-march 600ms linear infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .lift:hover, .lift:focus-within, .lift:active { transform: none; }
+  .drop-dashes { animation: none; }
   .pulse-ring { animation: none; }
-  *, *::before, *::after { transition-duration: 1ms !important; animation-duration: 1ms !important; }
+  /* loops run once (a 1 ms infinite loop would flicker); shimmers and pulses become still */
+  *, *::before, *::after {
+    transition-duration: 1ms !important;
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+  }
+  .skeleton::after { display: none; }
+}
+
+/* loading placeholder: a soft sheen sweeps across a light block. In the components layer so utilities such as
+   rounded-full can still shape it. */
+@layer components {
+  .skeleton {
+    position: relative;
+    overflow: hidden;
+    background: var(--color-ink-700);
+    border-radius: 12px;
+  }
+  .skeleton::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    transform: translateX(-100%);
+    background: linear-gradient(90deg, transparent 0%, rgb(255 255 255 / 0.65) 50%, transparent 100%);
+    animation: skeleton-sweep 1.4s var(--ease-out-expo) infinite;
+  }
+}
+@keyframes skeleton-sweep {
+  to { transform: translateX(100%); }
 }
 
 /* react-pdf */
 .react-pdf__Page__canvas { border-radius: 12px; }
 .react-pdf__Page { background: transparent !important; }
+
+/* ---- landing backdrop (FoliageBackdrop): WebGL foliage canvas; this gradient shows if WebGL is unavailable ---- */
+.foliage {
+  position: absolute;
+  overflow: hidden;
+  background: linear-gradient(160deg, #1a3a30 0%, var(--color-forest) 55%, #0f241d 100%);
+}
+
+/* keeps the headline side dark enough for white text (AA) while the right side breathes */
+.foliage-shade {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, rgb(15 36 29 / 0.82) 0%, rgb(15 36 29 / 0.55) 45%, rgb(15 36 29 / 0.12) 100%);
+}
+
+.foliage-grain {
+  position: absolute;
+  inset: 0;
+  opacity: 0.18;
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* ---- adaptive cursor (CustomCursor): only when it is active (fine pointer, hover, motion allowed) ---- */
+html.custom-cursor,
+html.custom-cursor * {
+  cursor: none !important;
+}
+html.custom-cursor :is(input, textarea, select, [contenteditable="true"]) {
+  cursor: auto !important; /* typing and selecting keep the native cursor */
+}
+.custom-cursor-el {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 200;
+  width: 14px;
+  height: 14px;
+  border-radius: 14px;
+  translate: -50% -50%;
+  pointer-events: none;
+  opacity: 0;
+  background: var(--color-forest);
+  transition: background-color 0.2s, box-shadow 0.2s;
+}
+.custom-cursor-el[data-tone="dark"] {
+  background: var(--color-lime);
+}
+.custom-cursor-el[data-mode="caret"][data-tone="light"] {
+  background: var(--color-pine);
+}
+/* framing a target: a soft tint with a hairline, so the element stays readable underneath */
+.custom-cursor-el[data-mode="target"] {
+  background: rgb(19 44 36 / 0.08);
+  box-shadow: inset 0 0 0 1.5px rgb(19 44 36 / 0.35);
+}
+.custom-cursor-el[data-mode="target"][data-tone="dark"] {
+  background: rgb(178 237 151 / 0.12);
+  box-shadow: inset 0 0 0 1.5px rgb(178 237 151 / 0.55);
+}

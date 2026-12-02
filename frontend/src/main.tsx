@@ -1,5 +1,4 @@
-import '@fontsource-variable/inter/opsz.css'
-import '@fontsource-variable/inter-tight'
+import '@fontsource-variable/google-sans'
 import '@fontsource/instrument-serif/400-italic.css'
 import '@fontsource-variable/geist-mono'
 import './index.css'
@@ -54,7 +53,7 @@ createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <QueryClientProvider client={qc}>
       <RouterProvider router={router} />
-      <Toaster theme="light" position="bottom-left" richColors closeButton />
+      <Toaster theme="light" position="bottom-right" duration={4000} richColors closeButton />
     </QueryClientProvider>
   </StrictMode>,
 )

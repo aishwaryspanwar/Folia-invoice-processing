@@ -1,8 +1,8 @@
 import type { Decision, Severity } from './types'
 
-/** ₹1,00,000.00 — Indian grouping, computed on the decimal string (no float rounding). */
+/** ₹1,00,000.00: Indian grouping, computed on the decimal string (no float rounding). */
 export function inr(value: string | number | null | undefined, opts: { decimals?: boolean } = {}): string {
-  if (value === null || value === undefined || value === '') return '—'
+  if (value === null || value === undefined || value === '') return '–'
   const s = typeof value === 'number' ? value.toFixed(2) : value
   const neg = s.trim().startsWith('-')
   const [ip, fp = ''] = s.replace('-', '').split('.')
@@ -72,7 +72,7 @@ export const STATUS_LABEL: Record<string, string> = {
 }
 
 export function timeAgo(iso: string | null | undefined): string {
-  if (!iso) return '—'
+  if (!iso) return '–'
   const t = new Date(iso.endsWith('Z') || iso.includes('+') ? iso : iso + 'Z').getTime()
   const s = Math.max(0, Math.round((Date.now() - t) / 1000))
   if (s < 45) return 'just now'
@@ -88,6 +88,6 @@ export function clock(iso: string): string {
 }
 
 export function ms(n: number | null | undefined): string {
-  if (n === null || n === undefined) return '—'
+  if (n === null || n === undefined) return '–'
   return n < 1000 ? `${n} ms` : `${(n / 1000).toFixed(1)} s`
 }

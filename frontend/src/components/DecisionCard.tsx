@@ -76,13 +76,13 @@ export function DecisionCard({ detail, pendingLabel }: { detail: RunDetail | und
 
   /*
    * The decision stamp is the peak moment of every run (peak-end rule), so it gets the full treatment:
-   *  anticipation  — the stamp lifts and leans back before it lands
-   *  arcs          — x eases out while y eases in, so it travels on a curve, not a straight line
-   *  squash        — it flattens on impact …
-   *  follow-through— … then springs back and settles past its resting angle
-   *  exaggeration  — a rejection shakes the whole card
-   *  secondary     — a colour wash spreads behind it; approvals throw a spark burst
-   *  staggering    — the explanation then arrives line by line
+   *  anticipation:   the stamp lifts and leans back before it lands
+   *  arcs:           x eases out while y eases in, so it travels on a curve, not a straight line
+   *  squash:         it flattens on impact,
+   *  follow-through: then springs back and settles past its resting angle
+   *  exaggeration:   a rejection shakes the whole card
+   *  secondary:      a colour wash spreads behind it; approvals throw a spark burst
+   *  staggering:     the explanation then arrives line by line
    */
   useGSAP(() => {
     if (!ready || !ref.current || prefersReducedMotion()) return
@@ -118,7 +118,7 @@ export function DecisionCard({ detail, pendingLabel }: { detail: RunDetail | und
   const canReview = status === 'needs_review'
   const canOverride = status === 'rejected'
   const fraud = issues.some((i) => i.evidence?.fraud_flag)
-  // the issue the summary leads with — matches the backend's priority ranking
+  // the issue the summary leads with; matches the backend's priority ranking
   const lead = issues.find((i) => detail!.run.summary?.includes(i.message)) ?? issues[0]
   const grouped = (['BLOCK', 'HOLD', 'WARN'] as Severity[]).map((s) => [s, issues.filter((i) => i.severity === s)] as const).filter(([, l]) => l.length)
 
@@ -156,7 +156,7 @@ export function DecisionCard({ detail, pendingLabel }: { detail: RunDetail | und
           </div>
           <div className="tile p-3.5">
             <p className="label mb-1.5">Status now</p>
-            <p className="text-[13px] font-medium">{STATUS_LABEL[status ?? ''] ?? status ?? '—'}</p>
+            <p className="text-[13px] font-medium">{STATUS_LABEL[status ?? ''] ?? status ?? '–'}</p>
           </div>
         </div>
 

@@ -1,7 +1,7 @@
 """Pydantic contracts.
 
 `ExtractedInvoice` is what an extractor returns. Amounts are *strings exactly as printed*:
-the LLM copies, it does not compute, and we parse to Decimal ourselves. Everything is nullable —
+the LLM copies, it does not compute, and we parse to Decimal ourselves. Everything is nullable:
 "return null rather than guess" is part of the contract.
 """
 from __future__ import annotations

@@ -7,7 +7,7 @@ from ...schemas import ExtractedInvoice
 
 EXTRACTION_PROMPT = """You are extracting data from a vendor invoice (India, GST) for an accounts-payable system.
 
-Rules — follow exactly:
+Rules (follow exactly):
 - Return null rather than guess. If a field is not printed, it is null.
 - Copy numbers EXACTLY as printed (keep the digits; commas optional). Do NOT compute, total, or
   derive any value that is not printed on the document.

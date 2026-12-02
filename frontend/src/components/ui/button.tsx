@@ -17,7 +17,7 @@ export const buttonVariants = cva(
         warn: 'bg-note/10 text-note ring-1 ring-note/20 hover:bg-note/15',
       },
       size: {
-        sm: 'h-9 px-4 text-[13px]',
+        sm: 'h-11 px-4 text-[13px] sm:h-10',
         md: 'h-11 px-5',
         lg: 'h-14 px-8 text-[16px]',
         icon: 'h-11 w-11',

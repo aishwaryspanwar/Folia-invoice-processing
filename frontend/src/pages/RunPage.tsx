@@ -10,6 +10,7 @@ import { STAGES } from '@/components/stages'
 import { ScannerVisual } from '@/components/ScannerVisual'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Button } from '@/components/ui/button'
+import { Skeleton } from '@/components/ui/skeleton'
 import { api, ApiError } from '@/lib/api'
 import { DECISION_META, ms } from '@/lib/format'
 import { useRunStream } from '@/lib/sse'
@@ -151,9 +152,9 @@ export function RunPage() {
         <TabsContent value="run" className="focus-visible:outline-none">
           <div className="grid gap-5 xl:grid-cols-[minmax(0,0.95fr)_minmax(0,1.15fr)_minmax(0,1.05fr)]">
             <section className="glass flex h-[calc(100vh-190px)] min-h-[520px] flex-col p-4 xl:sticky xl:top-20">
-              <Suspense fallback={<div className="h-full animate-pulse rounded-xl bg-ink-800" />}>
+              <Suspense fallback={<Skeleton className="h-full rounded-xl" />}>
                 {/* file_url carries the file's hash, so a cached PDF from another run can never be shown */}
-                {detail ? <PdfPreview key={detail.file_url} url={detail.file_url} fileName={run?.file_name ?? 'invoice.pdf'} /> : <div className="h-full animate-pulse rounded-xl bg-ink-800" />}
+                {detail ? <PdfPreview key={detail.file_url} url={detail.file_url} fileName={run?.file_name ?? 'invoice.pdf'} /> : <Skeleton className="h-full rounded-xl" />}
               </Suspense>
             </section>
 

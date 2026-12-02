@@ -53,7 +53,7 @@ SCENARIOS: list[dict[str, Any]] = [
                 ("Ergonomic office chair", "4", "6500", "9401")],
          expected="APPROVED", headline=False,
          description="Clean digital invoice, explicit PO, exact prices, correct CGST + SGST.",
-         say="Baseline: every check passes, money moves with zero human touch — and the PO balance drops."),
+         say="Baseline: every check passes, money moves with zero human touch, and the PO balance drops."),
     dict(id="S2", title="Tax-inclusive + small price change", vendor="CLOUD9", layout="tally",
          invoice_no="C9/INV/26-27/0456", date="20-Nov-2026", iso="2026-11-20", due="05-Dec-2026",
          po="PO/2207", tax="inter", inclusive=True,
@@ -62,13 +62,13 @@ SCENARIOS: list[dict[str, Any]] = [
          expected="APPROVED_WITH_NOTE", headline=False,
          description="Prices printed inclusive of IGST (total looks ~19% over PO); hosting rate +1.2% vs PO.",
          say="A naive tool sees 71k vs a 60k PO and panics. We split out the tax, find a 1.2% price bump inside tolerance, and pay with a note."),
-    dict(id="S3", title="Split PO — part 1", vendor="BHARAT", layout="tally", invoice_no="BSC/2026/0871",
+    dict(id="S3", title="Split PO: part 1", vendor="BHARAT", layout="tally", invoice_no="BSC/2026/0871",
          date="10-Nov-2026", iso="2026-11-10", due="10-Dec-2026", po="PO-1042", tax="inter",
          lines=[("MS steel brackets 50mm", "1200", "50", "7308")],
          expected="APPROVED", headline=False,
-         description="₹60,000.00 against a ₹1,00,000.00 PO. Approved — PO balance drops to ₹40,000.00.",
+         description="₹60,000.00 against a ₹1,00,000.00 PO. Approved, and the PO balance drops to ₹40,000.00.",
          say="First half of a split delivery. Watch the PO Ledger: ₹40,000.00 left."),
-    dict(id="S4", title="Split PO — over-billing", vendor="BHARAT", layout="tally", invoice_no="BSC/2026/0912",
+    dict(id="S4", title="Split PO: over-billing", vendor="BHARAT", layout="tally", invoice_no="BSC/2026/0912",
          date="21-Nov-2026", iso="2026-11-21", due="21-Dec-2026", po="PO-1042", tax="inter",
          lines=[("MS steel brackets 50mm", "1000", "50", "7308")],
          expected="NEEDS_REVIEW", headline=True,
@@ -80,7 +80,7 @@ SCENARIOS: list[dict[str, Any]] = [
                 ("Loading & unloading charges", "3", "1500", "996719")],
          expected="REJECTED", headline=True,
          description="Re-send of paid invoice INV-2041 as 'INV2041-R' with a new date; same lines and total.",
-         say="Different number, different date — same invoice. Normalizing the number catches it before we pay twice."),
+         say="Different number, different date, same invoice. Normalizing the number catches it before we pay twice."),
     dict(id="S6", title="Bank account changed", vendor="EVERGREEN", layout="modern", invoice_no="EFM/NOV/0412",
          date="24/11/2026", iso="2026-11-24", due="09/12/2026", po="PO-4120", tax="intra",
          lines=[("Housekeeping services - November 2026", "1", "120000", "998533"),
@@ -88,7 +88,7 @@ SCENARIOS: list[dict[str, Any]] = [
          bank=("918020045671234", "ICIC0004521", "ICICI Bank, Saket"),
          note="IMPORTANT: Please note our NEW bank account details below. Kindly update your records and remit to the new account.",
          expected="NEEDS_REVIEW", headline=True,
-         description="Perfect PO match — but the invoice asks for payment to a new bank account.",
+         description="Perfect PO match, but the invoice asks for payment to a new bank account.",
          say="Everything matches, which is exactly what a fraudster would make sure of. Changed bank details always go to a human, who calls the number on file."),
     dict(id="S7", title="Scanned, no PO, misread digit", vendor="FUSION", layout="scan", invoice_no="FPI/1123",
          date="19/11/2026", iso="2026-11-19", due="19/12/2026", po=None, tax="inter",
@@ -96,19 +96,19 @@ SCENARIOS: list[dict[str, Any]] = [
                 ("Bubble wrap roll 1m x 100m", "20", "850", "3920")],
          expected="NEEDS_REVIEW", headline=True,
          description="Rotated, noisy scan; no PO number; a smudged digit is misread (13,500 → 18,500).",
-         say="The extractor misreads a smudged 3 as an 8. We don't trust it — the maths doesn't add up, so trust drops to LOW and a person checks. We still suggest the likely PO."),
+         say="The extractor misreads a smudged 3 as an 8. We don't trust it: the maths doesn't add up, so trust drops to LOW and a person checks. We still suggest the likely PO."),
     dict(id="S8", title="Wrong GST type", vendor="GREENLEAF", layout="modern", invoice_no="GC-0915",
          date="22/11/2026", iso="2026-11-22", due="07/12/2026", po="PO-6030", tax="inter_wrong",
          lines=[("Corporate lunch catering - per plate", "400", "350", "996334")],
          expected="NEEDS_REVIEW", headline=False,
          description="Delhi vendor billing a Delhi buyer but charging IGST instead of CGST + SGST.",
-         say="Tax looks right in total, but it's the wrong kind — we'd lose the input tax credit."),
+         say="Tax looks right in total, but it's the wrong kind, so we'd lose the input tax credit."),
     dict(id="S9", title="Unapproved vendor", vendor="HORIZON", layout="classic", invoice_no="HPS/26-27/0088",
          date="15/11/2026", iso="2026-11-15", due="15/12/2026", po="PO-7001", tax="inter",
          lines=[("Annual report printing - 120pp", "500", "260", "4911")],
          expected="REJECTED", headline=False,
          description="Vendor exists in the master but is not approved for payment.",
-         say="Policy says no — automatically and with the reason on record."),
+         say="Policy says no, automatically and with the reason on record."),
 ]
 
 
@@ -245,7 +245,7 @@ def layout_classic(sc: dict[str, Any], c: dict[str, Any], path: Path) -> None:
         [[_p(v["name"].upper(), 12, True, font="Times"), _p(v["address"], 8.5, font="Times"),
           _p(f"GSTIN/UIN: {v['gstin']}", 8.5, font="Times"), _p(f"Phone: {v['phone']}", 8.5, font="Times")],
          [_p(f"Invoice No.: <b>{sc['invoice_no']}</b>", 9, font="Times"), _p(f"Dated: {sc['date']}", 9, font="Times"),
-          _p(f"Buyer's Order No.: {sc['po'] or '—'}", 9, font="Times"), _p(f"Payment Due: {sc['due']}", 9, font="Times")]],
+          _p(f"Buyer's Order No.: {sc['po'] or '-'}", 9, font="Times"), _p(f"Payment Due: {sc['due']}", 9, font="Times")]],
         [[_p("Buyer (Bill to)", 8, font="Times"), _p(BUYER.name, 10, True, font="Times"),
           _p("Plot 9, Nehru Place, New Delhi 110019", 8.5, font="Times"),
           _p(f"GSTIN/UIN: {BUYER.gstin}   State Code: {BUYER.state_code}", 8.5, font="Times")],
@@ -446,7 +446,7 @@ def main() -> None:
     manifest = []
     for sc in SCENARIOS:
         c = compute(sc)
-        slug = sc["title"].lower().replace(" — ", "-").replace(" ", "-").replace(",", "").replace("+", "and")
+        slug = sc["title"].lower().replace(": ", "-").replace(" ", "-").replace(",", "").replace("+", "and")
         fname = f"{sc['id']}_{slug}.pdf"
         path = DEMO_DIR / fname
         LAYOUTS[sc["layout"]](sc, c, path)

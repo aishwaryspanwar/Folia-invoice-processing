@@ -13,6 +13,7 @@ from ..models import Invoice, PurchaseOrder, Review, RuleResultRow, Run, Vendor
 from ..money import from_str
 from ..pipeline import billing
 from ..pipeline.runner import LEDGER_LOCK, Emitter
+from ..pipeline.short import short_for, short_reason
 
 router = APIRouter(prefix="/api/review", tags=["review"])
 
@@ -112,8 +113,10 @@ def queue(session: Session = Depends(get_session)) -> list[dict[str, Any]]:
             "vendor_name": vendor.name if vendor else (run.vendor_name if run else None),
             "po_number": po.po_number if po else None, "trust_level": run.trust_level if run else None,
             "summary": run.summary if run else None, "next_action": run.next_action if run else None,
+            "short_reason": short_reason(run.decision if run else "NEEDS_REVIEW", rr),
             "fraud_flag": fraud, "risk_score": risk,
-            "reasons": [{"code": r.code, "severity": r.severity, "title": r.title, "message": r.message} for r in rr],
+            "reasons": [{"code": r.code, "severity": r.severity, "title": r.title, "short": short_for(r), "message": r.message}
+                        for r in rr],
             "created_at": i.created_at.isoformat(),
         })
     out.sort(key=lambda x: (-x["risk_score"], -from_str(x["total"])))

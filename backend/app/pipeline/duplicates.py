@@ -2,7 +2,7 @@
 
 Tier 1: identical file (SHA-256).
 Tier 2: same vendor + same normalized invoice number (catches 'INV-2041' vs 'INV2041-R').
-Tier 3: fuzzy — same vendor, near-identical total, close date, same lines (catches re-numbered re-sends).
+Tier 3: fuzzy match on same vendor, near-identical total, close date, same lines (catches re-numbered re-sends).
 """
 from __future__ import annotations
 
@@ -91,5 +91,5 @@ def check_duplicates(
     is_dup = best["score"] >= float(policy.duplicates.fuzzy_hold_score)
     return {"is_duplicate": is_dup, "tier": 3 if is_dup else None, "score": best["score"],
             "match": best["match"], "components": best["components"],
-            "detail": (f"Closest prior invoice {best['match']['invoice_no']} — similarity {best['score']:.2f}"),
+            "detail": (f"Closest prior invoice {best['match']['invoice_no']}, similarity {best['score']:.2f}"),
             "compared": len(rows)}

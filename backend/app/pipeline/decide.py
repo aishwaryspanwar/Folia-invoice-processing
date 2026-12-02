@@ -11,7 +11,7 @@ NEXT_ACTIONS: dict[str, str] = {
     "R03": "Compare the extracted values with the PDF by eye before proceeding.",
     "R04": "Do not pay. Route to procurement: vendor must be onboarded/approved first.",
     "R05": "Ask the vendor to confirm their GSTIN; without a valid GSTIN we lose input tax credit.",
-    "R06": "Call the vendor on the phone number in the vendor master — NOT the one on the invoice — to confirm the bank change before paying.",
+    "R06": "Call the vendor on the phone number in the vendor master (NOT the one on the invoice) to confirm the bank change before paying.",
     "R07": "Confirm the correct PO with the requester and attach it, then approve.",
     "R08": "Reject and tell the vendor to bill against their own PO.",
     "R09": "Reject, or ask procurement to raise a new PO / amendment.",

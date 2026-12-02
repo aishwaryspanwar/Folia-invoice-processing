@@ -9,7 +9,7 @@ __pycache__/
 .coverage
 htmlcov/
 
-# ---- runtime data (SQLite DB, uploads) — re-created/seeded on start ----
+# ---- runtime data (SQLite DB, uploads): re-created/seeded on start ----
 backend/data/
 *.db
 *.db-wal
