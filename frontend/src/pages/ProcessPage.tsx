@@ -1,16 +1,17 @@
 import { useGSAP } from '@gsap/react'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import gsap from 'gsap'
-import { ArrowUpRight, Copy, FileScan, FileUp, Landmark, Layers, Loader2, Play, Receipt, ShieldAlert, Sparkles, SplitSquareHorizontal, UserX } from 'lucide-react'
+import { ArrowDown, Check, Copy, FileScan, FileUp, Landmark, Layers, Loader2, Play, Receipt, ShieldAlert, Sparkles, SplitSquareHorizontal, UserX } from 'lucide-react'
 import { useRef, useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
 import { DecisionBadge } from '@/components/DecisionBadge'
 import { SectionHeader } from '@/components/Meters'
 import { ScannerVisual } from '@/components/ScannerVisual'
+import { ScenarioCheck } from '@/components/ScenarioCheck'
 import { api } from '@/lib/api'
-import { inr } from '@/lib/format'
-import type { Scenario } from '@/lib/types'
+import { DECISION_META, inr } from '@/lib/format'
+import type { Decision, Scenario } from '@/lib/types'
 import { useTilt } from '@/lib/motion'
 import { cn, prefersReducedMotion } from '@/lib/utils'
 
@@ -67,7 +68,7 @@ function Dropzone() {
   )
 }
 
-function ScenarioCard({ s, next }: { s: Scenario; next: boolean }) {
+function ScenarioCard({ s, next, last }: { s: Scenario; next: boolean; last?: Decision | null }) {
   const nav = useNavigate()
   const ref = useRef<HTMLButtonElement>(null)
   const Icon = ICONS[s.id] ?? Receipt
@@ -98,6 +99,11 @@ function ScenarioCard({ s, next }: { s: Scenario; next: boolean }) {
         </span>
         <span className="flex items-center gap-1.5">
           {next && <span className="rounded-full bg-white px-2.5 py-1 text-[11px] font-semibold text-black">Next up</span>}
+          {last && !next && (
+            <span className={cn('inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-medium', last === s.expected ? 'bg-ok/15 text-ok' : 'bg-bad/15 text-bad')} title={`Last run: ${DECISION_META[last].label}`}>
+              <Check className="size-3" /> Ran
+            </span>
+          )}
           {s.headline && (
             <span className="inline-flex items-center gap-1 rounded-full bg-accent/15 px-2.5 py-1 text-[11px] font-medium text-accent-soft">
               <Sparkles className="size-3" /> Edge case
@@ -128,6 +134,9 @@ export function ProcessPage() {
   const { data: runs } = useQuery({ queryKey: ['runs-scenarios'], queryFn: () => api.runs({ page_size: 200 }) })
   // Frequency of use: the most common action here is "run the next demo scenario", so surface it.
   const done = new Set((runs?.items ?? []).map((r) => r.scenario_id).filter(Boolean))
+  // latest decision per scenario (runs come newest first)
+  const lastDecision: Record<string, Decision | null> = {}
+  for (const r of runs?.items ?? []) if (r.scenario_id && !(r.scenario_id in lastDecision)) lastDecision[r.scenario_id] = r.decision
   const nextId = DEMO_ORDER.find((id) => !done.has(id))
   const grid = useRef<HTMLDivElement>(null)
   const hero = useRef<HTMLDivElement>(null)
@@ -178,7 +187,7 @@ export function ProcessPage() {
           right={
             <p className="flex items-center gap-1.5 text-[12.5px] text-ink-500">
               Order matters — S4 over-bills the PO S3 used.
-              <Link to="/suite" className="inline-flex items-center gap-0.5 text-accent-soft hover:text-white">Reset in Scenarios <ArrowUpRight className="size-3" /></Link>
+              <a href="#check" className="inline-flex items-center gap-0.5 text-accent-soft hover:text-white">Reset or run all below <ArrowDown className="size-3" /></a>
             </p>
           }
         />
@@ -186,9 +195,11 @@ export function ProcessPage() {
           Nine real PDFs across three vendor layouts and one noisy scan. Each runs through the live pipeline.
         </p>
         <div ref={grid} className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-          {scenarios.map((s) => <ScenarioCard key={s.id} s={s} next={s.id === nextId} />)}
+          {scenarios.map((s) => <ScenarioCard key={s.id} s={s} next={s.id === nextId} last={lastDecision[s.id]} />)}
         </div>
       </section>
+
+      <ScenarioCheck />
     </div>
   )
 }

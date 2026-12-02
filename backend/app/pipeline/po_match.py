@@ -15,7 +15,7 @@ from rapidfuzz.utils import default_process
 from sqlmodel import Session, select
 
 from ..models import Invoice, POLine, PurchaseOrder, Vendor
-from ..money import ZERO, from_str, q2, to_str
+from ..money import ZERO, from_str, to_str
 from ..policy import Policy
 from ..schemas import NormInvoice
 from .normalize import po_digits, po_norm
@@ -173,14 +173,6 @@ def match_po(session: Session, inv: NormInvoice, vendor: dict[str, Any] | None, 
     return result
 
 
-def prior_billed_invoices(session: Session, po_id: int) -> list[dict[str, Any]]:
-    rows = session.exec(select(Invoice).where(Invoice.po_id == po_id, Invoice.billed == True)).all()  # noqa: E712
-    return [{"invoice_no": r.invoice_no, "amount": r.subtotal} for r in rows]
-
-
 def line_dicts(inv: NormInvoice) -> str:
     return json.dumps([{"description": ln.description, "qty": to_str(ln.qty) if ln.qty is not None else None,
                         "unit_price": to_str(ln.unit_price), "amount": to_str(ln.amount)} for ln in inv.lines])
-
-
-__all__ = ["match_po", "po_view", "pretax_amount", "pair_lines", "prior_billed_invoices", "line_dicts", "q2"]

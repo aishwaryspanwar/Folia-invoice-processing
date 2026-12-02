@@ -51,6 +51,8 @@ class POLine(SQLModel, table=True):
 
 
 class Invoice(SQLModel, table=True):
+    # ids are never reused after a demo reset, so an old /runs/1 link can't open a different invoice
+    __table_args__ = {"sqlite_autoincrement": True}
     id: int | None = Field(default=None, primary_key=True)
     run_id: int | None = Field(default=None, index=True)
     vendor_id: int | None = Field(default=None, index=True)
@@ -73,6 +75,8 @@ class Invoice(SQLModel, table=True):
 
 
 class Run(SQLModel, table=True):
+    # ids are never reused after a demo reset, so an old /runs/1 link can't open a different invoice
+    __table_args__ = {"sqlite_autoincrement": True}
     id: int | None = Field(default=None, primary_key=True)
     file_name: str
     file_path: str

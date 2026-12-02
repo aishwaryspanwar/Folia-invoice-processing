@@ -18,6 +18,7 @@ from ..db import engine, get_session
 from ..models import Invoice, PurchaseOrder, Review, RuleResultRow, Run, RunEvent
 from ..pipeline.runner import STAGES, run_pipeline
 from .demo_catalog import scenario_by_id
+from .outcomes import documents
 
 router = APIRouter(prefix="/api/runs", tags=["runs"])
 
@@ -25,10 +26,14 @@ _TASKS: set[asyncio.Task[Any]] = set()
 MAX_UPLOAD_BYTES = 15 * 1024 * 1024
 
 
-def launch(run_id: int, delay_ms: int | None = None) -> None:
-    task = asyncio.create_task(asyncio.to_thread(run_pipeline, run_id, delay_ms))
+def keep_task(task: asyncio.Task[Any]) -> None:
+    """The event loop holds only weak references to tasks; keep ours alive until they finish."""
     _TASKS.add(task)
     task.add_done_callback(_TASKS.discard)
+
+
+def launch(run_id: int) -> None:
+    keep_task(asyncio.create_task(asyncio.to_thread(run_pipeline, run_id)))
 
 
 def create_run(session: Session, file_name: str, file_path: Path, source: str, scenario_id: str | None = None) -> Run:
@@ -90,6 +95,7 @@ async def run_demo(scenario_id: str, session: Session = Depends(get_session)) ->
 def list_runs(
     session: Session = Depends(get_session),
     decision: str | None = None,
+    outcome: str | None = None,
     vendor: str | None = None,
     q: str | None = None,
     source: str | None = None,
@@ -99,15 +105,23 @@ def list_runs(
     page_size: int = Query(25, ge=1, le=200),
 ) -> dict[str, Any]:
     stmt = select(Run)
-    if decision:
+    if decision:  # what the pipeline decided on this run
         stmt = stmt.where(col(Run.decision).in_(decision.split(",")))
+    if outcome:  # where the document stands now (same rule as the dashboard counts); every run of it is listed
+        wanted = {o.strip().lower() for o in outcome.split(",")}
+        ids = [i for d in documents(session) if d.outcome in wanted for i in d.run_ids]
+        stmt = stmt.where(col(Run.id).in_(ids))
+    def like(text: str) -> str:  # % and _ typed by a user are literal characters, not wildcards
+        return "%" + text.replace("\\", "\\\\").replace("%", r"\%").replace("_", r"\_") + "%"
+
     if vendor:
-        stmt = stmt.where(col(Run.vendor_name).ilike(f"%{vendor}%"))
+        stmt = stmt.where(col(Run.vendor_name).ilike(like(vendor), escape="\\"))
     if source:
         stmt = stmt.where(Run.source == source)
     if q:
-        like = f"%{q}%"
-        stmt = stmt.where(col(Run.vendor_name).ilike(like) | col(Run.invoice_no).ilike(like) | col(Run.file_name).ilike(like))
+        pat = like(q)
+        stmt = stmt.where(col(Run.vendor_name).ilike(pat, escape="\\") | col(Run.invoice_no).ilike(pat, escape="\\")
+                          | col(Run.file_name).ilike(pat, escape="\\"))
     if date_from:
         stmt = stmt.where(Run.started_at >= datetime.combine(date_from, time.min))
     if date_to:
@@ -152,14 +166,9 @@ def run_detail(run_id: int, session: Session = Depends(get_session)) -> dict[str
         },
         "reviews": [{"action": r.action, "reason": r.reason, "reviewer": r.reviewer, "ts": r.ts.isoformat(),
                      "previous_status": r.previous_status, "new_status": r.new_status} for r in reviews],
-        "file_url": f"/api/runs/{run_id}/file",
+        # content-addressed: a different file can never be served from a cached URL
+        "file_url": f"/api/runs/{run_id}/file?v={(run.file_hash or '')[:16]}",
     }
-
-
-@router.get("/{run_id}/events")
-def run_events(run_id: int, session: Session = Depends(get_session)) -> list[dict[str, Any]]:
-    events = session.exec(select(RunEvent).where(RunEvent.run_id == run_id).order_by(RunEvent.seq)).all()
-    return [event_row(e) for e in events]
 
 
 @router.get("/{run_id}/file")
@@ -168,7 +177,7 @@ def run_file(run_id: int, session: Session = Depends(get_session)) -> FileRespon
     if run is None or not Path(run.file_path).exists():
         raise HTTPException(404, "File not found")
     return FileResponse(run.file_path, media_type="application/pdf", filename=run.file_name,
-                        content_disposition_type="inline")
+                        content_disposition_type="inline", headers={"Cache-Control": "no-store"})
 
 
 @router.get("/{run_id}/stream")

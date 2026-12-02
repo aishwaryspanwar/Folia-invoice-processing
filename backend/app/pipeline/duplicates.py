@@ -84,7 +84,7 @@ def check_duplicates(
                                                                     "lines": round(sim, 3)}}
     if best is None:
         return {"is_duplicate": False, "tier": None, "score": 0.0, "match": None,
-                "detail": f"No prior invoices from this vendor (checked {len(rows)} in history)",
+                "detail": f"No earlier invoices from this vendor among the {len(rows)} on record",
                 "compared": len(rows)}
     is_dup = best["score"] >= float(policy.duplicates.fuzzy_hold_score)
     return {"is_duplicate": is_dup, "tier": 3 if is_dup else None, "score": best["score"],

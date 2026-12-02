@@ -7,9 +7,9 @@ import { Link } from 'react-router-dom'
 import { SeverityPill, TrustMeter } from '@/components/DecisionBadge'
 import { PageHeader } from '@/components/Layout'
 import { ReviewDialog } from '@/components/ReviewDialog'
-import { Button } from '@/components/ui/button'
+import { Button, buttonVariants } from '@/components/ui/button'
 import { api } from '@/lib/api'
-import { inr, timeAgo } from '@/lib/format'
+import { addMoney, inr, timeAgo } from '@/lib/format'
 import { cn, prefersReducedMotion } from '@/lib/utils'
 
 gsap.registerPlugin(useGSAP)
@@ -17,12 +17,22 @@ gsap.registerPlugin(useGSAP)
 export function ReviewQueuePage() {
   const { data = [], isLoading } = useQuery({ queryKey: ['queue'], queryFn: api.queue, refetchInterval: 5000 })
   const list = useRef<HTMLDivElement>(null)
-  const total = data.reduce((acc, d) => acc + Number(d.total ?? 0), 0)
+  const total = addMoney(...data.map((d) => d.total))
 
+  // staggered entrance once, when the queue first arrives. fromTo + clearProps: a refetch mid-animation can
+  // never freeze a card half-faded (a re-run gsap.from would capture the faded state as its end point).
+  const loaded = data.length > 0
   useGSAP(() => {
-    if (prefersReducedMotion() || !data.length) return
-    gsap.from('[data-item]', { opacity: 0, y: 10, duration: 0.4, stagger: 0.05, ease: 'power3.out' })
-  }, { scope: list, dependencies: [data.length] })
+    if (prefersReducedMotion() || !loaded) return
+    gsap.fromTo('[data-item]', { opacity: 0, y: 10 }, { opacity: 1, y: 0, duration: 0.4, stagger: 0.05, ease: 'power3.out', clearProps: 'opacity,transform' })
+  }, { scope: list, dependencies: [loaded] })
+
+  // after a decision the card leaves; put keyboard focus on the next card instead of the top of the page
+  const focusNext = () => requestAnimationFrame(() => {
+    const next = list.current?.querySelector<HTMLElement>('[data-item] [data-approve]')
+    if (next) next.focus()
+    else list.current?.focus()
+  })
 
   return (
     <div>
@@ -30,7 +40,7 @@ export function ReviewQueuePage() {
         title="Review"
         muted="queue"
         subtitle="Invoices the system would not pay on its own. Sorted by risk (fraud flags first), then value. Every action needs a reason and lands in the audit trail."
-        actions={data.length > 0 && <div className="text-right text-[12.5px] text-ink-400"><span className="text-lg font-semibold text-ink-100 tnum">{data.length}</span> waiting · <span className="tnum">{inr(total.toFixed(2))}</span></div>}
+        actions={data.length > 0 && <div className="text-right text-[12.5px] text-ink-400"><span className="text-lg font-semibold text-ink-100 tnum">{data.length}</span> waiting · <span className="tnum">{inr(total)}</span></div>}
       />
       {!isLoading && data.length === 0 && (
         <div className="glass grid place-items-center gap-2 py-20 text-center">
@@ -39,7 +49,7 @@ export function ReviewQueuePage() {
           <p className="text-sm text-ink-500">Nothing needs a human right now.</p>
         </div>
       )}
-      <div ref={list} className="space-y-3">
+      <div ref={list} tabIndex={-1} className="space-y-3 focus:outline-none">
         {data.map((item) => (
           <div key={item.invoice_id} data-item className={cn('glass p-5', item.fraud_flag && 'border-bad/30')}>
             <div className="flex flex-wrap items-start justify-between gap-4">
@@ -74,10 +84,10 @@ export function ReviewQueuePage() {
               <p className="max-w-3xl text-[12.5px] text-ink-300"><span className="text-accent">Next:</span> {item.next_action}</p>
               <div className="flex gap-2">
                 {item.run_id && (
-                  <Link to={`/runs/${item.run_id}`}><Button variant="ghost" size="sm">Open run <ArrowRight className="!size-3.5" /></Button></Link>
+                  <Link to={`/runs/${item.run_id}`} className={buttonVariants({ variant: 'ghost', size: 'sm' })}>Open run <ArrowRight className="!size-3.5" /></Link>
                 )}
-                <ReviewDialog invoiceId={item.invoice_id} action="reject" trigger={<Button variant="danger" size="sm">Reject</Button>} />
-                <ReviewDialog invoiceId={item.invoice_id} action="approve" trigger={<Button variant="success" size="sm">Approve</Button>} />
+                <ReviewDialog invoiceId={item.invoice_id} action="reject" onDone={focusNext} trigger={<Button variant="danger" size="sm">Reject</Button>} />
+                <ReviewDialog invoiceId={item.invoice_id} action="approve" onDone={focusNext} trigger={<Button data-approve variant="success" size="sm">Approve</Button>} />
               </div>
             </div>
           </div>

@@ -1,7 +1,6 @@
 """Idempotent extraction: DB cache by SHA-256 -> committed fixtures -> live extractor chain."""
 from __future__ import annotations
 
-import json
 import logging
 import time
 from pathlib import Path
@@ -77,7 +76,3 @@ def extract_with_cache(session: Session, path: Path, file_hash: str) -> dict[str
 def _store(session: Session, file_hash: str, extractor: str, x: ExtractedInvoice) -> None:
     session.merge(ExtractionCache(file_hash=file_hash, extractor=extractor, payload_json=x.model_dump_json()))
     session.commit()
-
-
-def dump_json(x: ExtractedInvoice) -> str:
-    return json.dumps(x.model_dump(), indent=2, ensure_ascii=False)

@@ -8,7 +8,7 @@ export type EventStatus =
   | 'run_started' | 'stage_started' | 'stage_completed' | 'stage_failed'
   | 'stage_skipped' | 'run_completed' | 'review'
 
-/* eslint-disable @typescript-eslint/no-explicit-any */
+/* eslint-disable @typescript-eslint/no-explicit-any -- stage payloads and rule evidence are free-form JSON whose shape differs per stage; they are read field by field where shown */
 export interface RunEvent {
   seq: number
   stage: string
@@ -86,18 +86,21 @@ export interface Scenario {
 
 export interface Stats {
   total_runs: number
+  /** distinct invoices (PDFs); the outcome counts below add up to this */
+  total_documents: number
   approved: number
   approved_with_note: number
   needs_review: number
   rejected: number
+  approved_by_reviewer: number
   pending_review: number
   value_auto_approved: string
+  value_reviewer_approved: string
   value_held: string
   value_blocked: string
   avg_duration_ms: number
   touchless_rate: number
-  timeline: ({ date: string; total: number } & Record<string, number | string>)[]
-  top_rules: { rule: string; count: number }[]
+  top_rules: { rule: string; code: string; key: string; title: string; severity: 'WARN' | 'HOLD' | 'BLOCK'; count: number }[]
   running: number
   extractor: string
 }

@@ -20,7 +20,8 @@ COPY backend/requirements.txt ./
 RUN pip install -r requirements.txt
 COPY backend/ ./
 COPY --from=web /app/frontend/dist /app/frontend/dist
-RUN useradd --create-home --uid 10001 app && mkdir -p /app/data && chown -R app:app /app/data
+# uid 1000: Hugging Face Spaces runs containers as this user, so it must own the data dir
+RUN useradd --create-home --uid 1000 app && mkdir -p /app/data && chown -R app:app /app/data
 USER app
 EXPOSE 8000
 HEALTHCHECK --interval=30s --timeout=5s --start-period=20s CMD python -c "import urllib.request,os;urllib.request.urlopen(f'http://127.0.0.1:{os.environ.get(\"PORT\",\"8000\")}/api/health',timeout=4)"

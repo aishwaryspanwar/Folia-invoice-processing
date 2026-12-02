@@ -2,7 +2,8 @@ import { cva, type VariantProps } from 'class-variance-authority'
 import { forwardRef, type ButtonHTMLAttributes } from 'react'
 import { cn } from '@/lib/utils'
 
-const buttonVariants = cva(
+// eslint-disable-next-line react-refresh/only-export-components -- shared so links can look like buttons
+export const buttonVariants = cva(
   'inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-full text-sm font-medium transition-all duration-200 disabled:pointer-events-none disabled:opacity-45 active:scale-x-[1.04] active:scale-y-[0.92] active:duration-75 [&_svg]:size-4 [&_svg]:shrink-0',
   {
     variants: {

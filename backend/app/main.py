@@ -23,6 +23,7 @@ logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name
 log = logging.getLogger("folia")
 
 VERSION = "1.0.0"
+CACHE_EPOCH = "2"  # bump to force every browser to drop its cached copy of the app once
 
 
 @asynccontextmanager
@@ -44,6 +45,30 @@ app.include_router(runs.router)
 app.include_router(review.router)
 app.include_router(data.router)
 app.include_router(demo.router)
+
+
+@app.middleware("http")
+async def cache_policy(request: Any, call_next: Any) -> Any:
+    """API data and the SPA shell must never be served stale (run ids restart after a demo reset, and a
+    cached index.html would pin users to an old build). Hashed /assets/* files are safe to cache forever."""
+    response = await call_next(request)
+    path = request.url.path
+    if path.startswith("/assets/"):
+        response.headers["Cache-Control"] = "public, max-age=31536000, immutable"
+    elif path.startswith("/api/"):
+        response.headers["Cache-Control"] = "no-store"
+    elif not path.rsplit("/", 1)[-1].count("."):
+        # the SPA shell: keep a copy but revalidate every time, so a new build always replaces it
+        response.headers["Cache-Control"] = "no-cache"
+        # One-time purge for browsers that cached the shell before these headers existed: the first page load
+        # without the marker cookie clears the HTTP cache (not cookies or storage). Page loads only, so if a
+        # browser refuses the cookie (e.g. inside the Hugging Face iframe) API calls and assets stay cached.
+        if request.cookies.get("folia_cache") != CACHE_EPOCH:
+            response.headers["Clear-Site-Data"] = '"cache"'
+            https = request.url.scheme == "https"
+            response.set_cookie("folia_cache", CACHE_EPOCH, max_age=31536000, httponly=True,
+                                samesite="none" if https else "lax", secure=https)
+    return response
 
 
 @app.get("/api/health")

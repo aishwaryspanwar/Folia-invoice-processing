@@ -6,7 +6,7 @@
 4. **Pipeline.** Verify (trust) → normalize → vendor → PO match (explicit, inferred or ambiguous; line pairing) → reconcile → 3-tier duplicates → 17 rules → decide. PO billing happens in the decision transaction.
 5. **Runner and API.** Events in `run_events`, a global queue lock, SSE replay-then-stream, review actions with a required reason, stats, demo reset and scenario suite.
 6. **Tests.** Unit tests for each module and rule, plus API tests and an S1→S9 e2e test (79 total).
-7. **Frontend.** Process, Live run (PDF · stepper · decision), Dashboard, Review queue, PO ledger, Scenario suite, Policy. GSAP motion and a lazy r3f scanner scene, both with reduced-motion and no-WebGL fallbacks.
+7. **Frontend.** Process, Live run (PDF · stepper · decision), Dashboard, Review queue, PO ledger, Policy (the scenario suite sits on the Process page). GSAP motion and a lazy r3f scanner scene, both with reduced-motion and no-WebGL fallbacks.
 8. **Ship.** Single-service serving, multi-stage Dockerfile, render.yaml. Smoke-tested in headless Chromium at 1440px and with a cold start on an empty data dir.
 9. **Docs.** README (buyer summary, architecture, decisions, edge cases, demo script), this plan, ASSUMPTIONS.md.
 

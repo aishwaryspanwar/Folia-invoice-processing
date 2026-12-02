@@ -1,6 +1,6 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
+/* eslint-disable @typescript-eslint/no-explicit-any -- stage payloads and rule evidence are free-form JSON whose shape differs per stage; they are read field by field where shown */
 import { Check, Minus, X } from 'lucide-react'
-import { inr } from '@/lib/format'
+import { inr, subMoney } from '@/lib/format'
 import type { StageKey } from '@/lib/types'
 import { cn } from '@/lib/utils'
 import { SeverityPill } from './DecisionBadge'
@@ -11,7 +11,7 @@ function KV({ rows }: { rows: [string, React.ReactNode][] }) {
       {rows.map(([k, v]) => (
         <div key={k} className="contents">
           <dt className="text-ink-400">{k}</dt>
-          <dd className="min-w-0 truncate text-ink-100 tnum">{v ?? <span className="text-ink-500">null</span>}</dd>
+          <dd className="min-w-0 truncate text-ink-100 tnum">{v ?? <span className="text-ink-500" title="Not found on the invoice">—</span>}</dd>
         </div>
       ))}
     </dl>
@@ -46,7 +46,7 @@ export function StagePayload({ stage, payload }: { stage: StageKey; payload: Rec
     case 'ingest':
       return (
         <KV rows={[
-          ['Document', payload.doc_kind === 'digital' ? 'Digital PDF (text layer present)' : 'Scanned image — no text layer'],
+          ['Document', !payload.pages ? 'Could not be opened as a PDF' : payload.doc_kind === 'digital' ? 'Digital PDF (text layer present)' : 'Scanned image — no text layer'],
           ['Pages', payload.pages],
           ['Text characters', payload.text_chars],
           ['Size', `${Math.round(payload.size_bytes / 1024)} KB`],
@@ -54,11 +54,15 @@ export function StagePayload({ stage, payload }: { stage: StageKey; payload: Rec
         ]} />
       )
     case 'extract': {
-      const x = payload.extraction ?? {}
+      if (!payload.extraction) {
+        // nothing could read the file: say so instead of a table of empty fields
+        return <p className="text-[12.5px] text-ink-400">No fields were extracted, so there is nothing to verify. A person needs to key this invoice in or ask the vendor for a clean PDF.</p>
+      }
+      const x = payload.extraction
       return (
         <div className="space-y-3">
           <div className="flex flex-wrap gap-1.5 text-[11.5px]">
-            <span className="rounded-md bg-white/5 px-2 py-0.5 text-ink-300">extractor: <b className="text-ink-100">{payload.extractor}</b></span>
+            <span className="rounded-md bg-white/5 px-2 py-0.5 text-ink-300">read by: <b className="text-ink-100">{payload.extractor === 'fixture' ? 'saved reading' : payload.extractor}</b></span>
             <span className="rounded-md bg-white/5 px-2 py-0.5 text-ink-300">cache: <b className="text-ink-100">{payload.cache}</b></span>
             {(payload.attempts ?? []).filter((a: any) => !a.ok).map((a: any) => (
               <span key={a.extractor} className="rounded-md bg-bad/10 px-2 py-0.5 text-bad" title={a.error}>{a.extractor} failed → fell back</span>
@@ -72,7 +76,7 @@ export function StagePayload({ stage, payload }: { stage: StageKey; payload: Rec
           ]} />
           {x.line_items?.length > 0 && (
             <Table head={['Line', 'Qty', 'Rate', 'Amount']} align={['l', 'r', 'r', 'r']}
-              rows={x.line_items.map((l: any) => [<span className="line-clamp-1">{l.description}</span>, l.qty, l.unit_price, l.amount])} />
+              rows={x.line_items.map((l: any) => [<span className="line-clamp-2 min-w-[140px]" title={l.description}>{l.description}</span>, l.qty, l.unit_price, l.amount])} />
           )}
           <p className="text-[11px] text-ink-500">Raw extraction is untrusted — it is verified in the next step.</p>
         </div>
@@ -149,13 +153,13 @@ export function StagePayload({ stage, payload }: { stage: StageKey; payload: Rec
           {payload.lines?.length > 0 && (
             <Table head={['Line', 'Invoice', 'PO', 'Var %', 'Qty / left']} align={['l', 'r', 'r', 'r', 'r']}
               rows={payload.lines.map((l: any) => [
-                <span className="line-clamp-1">{l.description}</span>, inr(l.invoice_unit_price), inr(l.po_unit_price),
+                <span className="line-clamp-2 min-w-[140px]" title={l.description}>{l.description}</span>, inr(l.invoice_unit_price), inr(l.po_unit_price),
                 <span className={cn(l.price_status === 'over' ? 'text-bad' : l.price_status === 'within' ? 'text-note' : 'text-ok')}>{Number(l.variance_pct) > 0 ? '+' : ''}{l.variance_pct}%</span>,
                 <span className={cn(!l.qty_ok && 'text-bad')}>{l.qty} / {l.qty_remaining}</span>,
               ])} />
           )}
           <div className="grid grid-cols-3 gap-2 text-[12px]">
-            {[['Invoice pre-tax', inr(h.invoice_pretax)], ['PO remaining', inr(h.remaining)], [over ? 'Over by' : 'Headroom', over ? inr(h.over_by) : inr(String((Number(h.remaining) - Number(h.invoice_pretax)).toFixed(2)))]].map(([k, v], i) => (
+            {[['Invoice pre-tax', inr(h.invoice_pretax)], ['PO remaining', inr(h.remaining)], [over ? 'Over by' : 'Headroom', over ? inr(h.over_by) : inr(subMoney(h.remaining, h.invoice_pretax))]].map(([k, v], i) => (
               <div key={k} className={cn('rounded-lg bg-white/[0.03] p-2', i === 2 && over && !h.within_tolerance && 'bg-bad/10')}>
                 <div className="text-ink-400">{k}</div><div className="mt-0.5 font-semibold tnum">{v}</div>
               </div>
@@ -177,14 +181,29 @@ export function StagePayload({ stage, payload }: { stage: StageKey; payload: Rec
           <p className="text-[11px] text-ink-500">Tier 1: identical file · Tier 2: same vendor + normalized number · Tier 3: fuzzy (amount, date, lines)</p>
         </div>
       )
-    case 'rules':
+    case 'rules': {
+      const flagged = (payload.results ?? []).filter((r: any) => ['WARN', 'HOLD', 'BLOCK'].includes(r.severity))
       return (
-        <div className="flex flex-wrap gap-1.5">
-          {Object.entries(payload.counts ?? {}).filter(([, n]) => (n as number) > 0).map(([sev, n]) => (
-            <span key={sev} className="inline-flex items-center gap-1.5"><SeverityPill severity={sev as any} /><span className="text-[12px] tnum">×{n as number}</span></span>
-          ))}
+        <div className="space-y-3">
+          <div className="flex flex-wrap gap-1.5">
+            {Object.entries(payload.counts ?? {}).filter(([, n]) => (n as number) > 0).map(([sev, n]) => (
+              <span key={sev} className="inline-flex items-center gap-1.5"><SeverityPill severity={sev as any} /><span className="text-[12px] tnum">×{n as number}</span></span>
+            ))}
+          </div>
+          {flagged.length > 0 && (
+            <ul className="space-y-1.5">
+              {flagged.map((r: any) => (
+                <li key={r.code} className="flex items-center gap-2 text-[12.5px]">
+                  <SeverityPill severity={r.severity} />
+                  <span className="font-mono text-[11px] text-ink-400">{r.code}</span>
+                  <span className="text-ink-200">{r.title}</span>
+                </li>
+              ))}
+            </ul>
+          )}
         </div>
       )
+    }
     case 'decide':
       return (
         <KV rows={[

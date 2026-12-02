@@ -4,6 +4,7 @@ import { DecisionBadge, SeverityPill } from '@/components/DecisionBadge'
 import { PageHeader } from '@/components/Layout'
 import { Card, CardBody, CardHeader, CardTitle } from '@/components/ui/card'
 import { api } from '@/lib/api'
+import { inr } from '@/lib/format'
 import type { Severity } from '@/lib/types'
 
 function sevList(s: string): Severity[] {
@@ -15,9 +16,9 @@ export function PolicyPage() {
   const p = data?.policy
   const tiles: [string, string, string][] = p ? [
     ['Unit price variance', `±${p.tolerance.price_pct}%`, 'per PO line; inside → pay with note, outside → hold'],
-    ['Header over-billing', `${p.tolerance.total_pct}% or ₹${Number(p.tolerance.price_abs).toLocaleString('en-IN')}`, 'whichever is stricter'],
+    ['Header over-billing', `${p.tolerance.total_pct}% or ${inr(p.tolerance.price_abs)}`, 'whichever is stricter'],
     ['Quantity', p.tolerance.qty_pct === '0.0' ? 'No over-billing' : `+${p.tolerance.qty_pct}%`, 'billed qty ≤ remaining on PO line'],
-    ['Arithmetic slack', `₹${p.arithmetic_tolerance_abs}`, 'rounding allowed in line sums & tax'],
+    ['Arithmetic slack', inr(p.arithmetic_tolerance_abs), 'rounding allowed in line sums & tax'],
     ['Duplicate — block', `≥ ${p.duplicates.fuzzy_block_score}`, `fuzzy similarity; hold at ≥ ${p.duplicates.fuzzy_hold_score}`],
     ['PO ambiguity margin', `${p.po_match.ambiguity_margin}`, `top-2 closer than this → human picks; min score ${p.po_match.min_candidate_score}`],
     ['Invoice age', `${p.dates.max_age_days} days`, `future-dated allowance ${p.dates.allow_future_days} days`],
@@ -71,7 +72,7 @@ export function PolicyPage() {
               <p className="text-[12.5px] text-ink-400">Every rule runs. The most severe result wins. The LLM never decides.</p>
               {data?.decision_map.map((d) => (
                 <div key={d.severity} className="flex items-center justify-between rounded-lg bg-white/[0.03] px-3 py-2">
-                  <span className="text-[12.5px] font-medium">Worst is {d.severity}</span>
+                  <span className="flex items-center gap-1.5 text-[12.5px] font-medium">Worst is {sevList(d.severity).map((s) => <SeverityPill key={s} severity={s} />)}</span>
                   <ArrowRight className="size-3.5 text-ink-500" />
                   <DecisionBadge decision={d.decision} />
                 </div>

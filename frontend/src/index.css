@@ -1,10 +1,10 @@
 @import "tailwindcss";
 
 /* Visual language: pure-black surfaces, #0E0E0E raised cards, violet #8538FD primary with a
-   #5E18EC → #A083F5 → #E3EDFF gradient, geometric sans (Outfit standing in for Lufga),
+   #5E18EC → #A083F5 → #E3EDFF gradient, geometric sans (Google Sans),
    very round cards, pill controls, segmented meters, glossy violet hero surfaces. */
 @theme {
-  --font-sans: "Outfit Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Google Sans Variable", ui-sans-serif, system-ui, sans-serif;
   --font-serif: "Playfair Display Variable", ui-serif, Georgia, serif;
   --font-mono: "Geist Mono Variable", ui-monospace, monospace;
 

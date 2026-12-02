@@ -13,16 +13,34 @@ export function inr(value: string | number | null | undefined, opts: { decimals?
     const tail = ip.slice(-3)
     grouped = head.replace(/\B(?=(\d{2})+(?!\d))/g, ',') + ',' + tail
   }
-  return `${neg ? '-' : ''}₹${grouped}${opts.decimals === false ? '' : '.' + frac}`
+  // a true minus sign joined to the amount (U+2060), so the sign can never wrap onto its own line
+  return `${neg ? '\u2212\u2060' : ''}₹${grouped}${opts.decimals === false ? '' : '.' + frac}`
 }
 
-/** Compact ₹ for KPI tiles: ₹4.2L, ₹1.3Cr */
-export function inrCompact(value: string | number | null | undefined): string {
-  if (value === null || value === undefined || value === '') return '—'
-  const n = typeof value === 'number' ? value : Number(value)
-  if (Math.abs(n) >= 1e7) return `₹${(n / 1e7).toFixed(2)}Cr`
-  if (Math.abs(n) >= 1e5) return `₹${(n / 1e5).toFixed(2)}L`
-  return inr(value, { decimals: false })
+/* Exact money arithmetic for display. The API sends amounts as decimal strings; adding them as JS numbers
+   would bring binary rounding back in, so work in whole paise (BigInt) and turn the result back into a string. */
+function toPaise(value: string | null | undefined): bigint {
+  if (!value) return 0n
+  const neg = value.trim().startsWith('-')
+  const [ip, fp = ''] = value.trim().replace('-', '').split('.')
+  const paise = BigInt(ip || '0') * 100n + BigInt((fp + '00').slice(0, 2))
+  return neg ? -paise : paise
+}
+
+function fromPaise(p: bigint): string {
+  const neg = p < 0n
+  const abs = neg ? -p : p
+  return `${neg ? '-' : ''}${abs / 100n}.${(abs % 100n).toString().padStart(2, '0')}`
+}
+
+/** a + b + … for decimal-string amounts, exactly */
+export function addMoney(...values: (string | null | undefined)[]): string {
+  return fromPaise(values.reduce((acc, v) => acc + toPaise(v), 0n))
+}
+
+/** a − b for decimal-string amounts, exactly */
+export function subMoney(a: string | null | undefined, b: string | null | undefined): string {
+  return fromPaise(toPaise(a) - toPaise(b))
 }
 
 export const DECISION_META: Record<Decision, { label: string; short: string; color: string; text: string; bg: string; ring: string }> = {

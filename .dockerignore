@@ -9,3 +9,4 @@ backend/fixtures/live
 **/.env
 *.log
 .git
+**/*.tsbuildinfo

@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 from collections import Counter
+from collections.abc import Callable
 from decimal import Decimal
 from typing import Any
 
@@ -9,15 +10,18 @@ from fastapi import APIRouter, Depends
 from sqlmodel import Session, col, select
 
 from ..db import get_session
-from ..models import Invoice, PurchaseOrder, Run, Vendor
+from ..models import Invoice, PurchaseOrder, RuleResultRow, Run, Vendor
 from ..money import ZERO, from_str, to_str
 from ..pipeline.extract.cache import active_extractor_label
 from ..pipeline.po_match import po_view
 from ..pipeline.rules import CATALOGUE
 from ..pipeline.vendor import vendor_view
 from ..policy import get_policy, raw_policy_text
+from .outcomes import OUTCOME_ORDER, Document, documents
 
 router = APIRouter(prefix="/api", tags=["data"])
+
+SEV_RANK = {"WARN": 1, "HOLD": 2, "BLOCK": 3}
 
 
 @router.get("/vendors")
@@ -67,50 +71,45 @@ def policy() -> dict[str, Any]:
 
 @router.get("/stats")
 def stats(session: Session = Depends(get_session)) -> dict[str, Any]:
+    """Counts, money and the touchless rate all follow one rule: each document once, at its current status
+    (see outcomes.py). Run-level numbers (processing time, rules that fired) still count every run."""
     runs = session.exec(select(Run).where(Run.status == "completed")).all()
-    by_decision = Counter(r.decision for r in runs)
-    inv_ids = [r.invoice_id for r in runs if r.invoice_id]
-    invoices = {i.id: i for i in session.exec(select(Invoice).where(col(Invoice.id).in_(inv_ids))).all()} if inv_ids else {}
+    docs = documents(session)
+    by_outcome = Counter(d.outcome for d in docs)
 
-    def amt(r: Run) -> Decimal:
-        return from_str(r.total)
+    def value(pred: Callable[[Document], bool]) -> Decimal:
+        return sum((from_str(d.run.total) for d in docs if pred(d)), ZERO)
 
-    auto = sum((amt(r) for r in runs if r.decision in ("APPROVED", "APPROVED_WITH_NOTE")), ZERO)
-    held = sum((amt(r) for r in runs if r.invoice_id and invoices.get(r.invoice_id)
-                and invoices[r.invoice_id].status == "needs_review"), ZERO)
-    blocked = sum((amt(r) for r in runs if r.decision == "REJECTED"), ZERO)
+    paid = ("approved", "approved_with_note")
     durations = [r.duration_ms for r in runs if r.duration_ms]
-    per_day: Counter[str] = Counter()
-    per_day_dec: dict[str, Counter[str]] = {}
-    for r in runs:
-        day = r.started_at.date().isoformat()
-        per_day[day] += 1
-        per_day_dec.setdefault(day, Counter())[r.decision or "NONE"] += 1
-    timeline = [{"date": d, "total": per_day[d], **dict(per_day_dec[d])} for d in sorted(per_day)][-14:]
     pending = session.exec(select(Invoice).where(Invoice.status == "needs_review")).all()
     rule_hits: Counter[str] = Counter()
-    from ..models import RuleResultRow
-
+    rule_meta: dict[str, tuple[str, str]] = {}
     run_ids = [r.id for r in runs]
     if run_ids:
         for rr in session.exec(select(RuleResultRow).where(col(RuleResultRow.run_id).in_(run_ids))).all():
             if rr.severity in ("WARN", "HOLD", "BLOCK"):
-                rule_hits[f"{rr.code} {rr.title}"] += 1
+                key = f"{rr.code}|{rr.severity}"  # a HOLD and a NOTE from the same rule are different outcomes
+                rule_hits[key] += 1
+                rule_meta.setdefault(key, (rr.title, rr.severity))
     return {
         "total_runs": len(runs),
-        "approved": by_decision.get("APPROVED", 0),
-        "approved_with_note": by_decision.get("APPROVED_WITH_NOTE", 0),
-        "needs_review": by_decision.get("NEEDS_REVIEW", 0),
-        "rejected": by_decision.get("REJECTED", 0),
+        "total_documents": len(docs),
+        **{o: by_outcome.get(o, 0) for o in OUTCOME_ORDER},  # approved, approved_with_note, needs_review, rejected
+        "approved_by_reviewer": sum(1 for d in docs if d.outcome in paid and not d.auto_approved),
         "pending_review": len(pending),
-        "value_auto_approved": to_str(auto),
-        "value_held": to_str(held),
-        "value_blocked": to_str(blocked),
+        "value_auto_approved": to_str(value(lambda d: d.auto_approved)),
+        "value_reviewer_approved": to_str(value(lambda d: d.outcome in paid and not d.auto_approved)),
+        "value_held": to_str(value(lambda d: d.outcome == "needs_review")),
+        "value_blocked": to_str(value(lambda d: d.outcome == "rejected")),
         "avg_duration_ms": int(sum(durations) / len(durations)) if durations else 0,
-        "touchless_rate": round(100 * (by_decision.get("APPROVED", 0) + by_decision.get("APPROVED_WITH_NOTE", 0))
-                                / len(runs), 1) if runs else 0.0,
-        "timeline": timeline,
-        "top_rules": [{"rule": k, "count": v} for k, v in rule_hits.most_common(6)],
+        "touchless_rate": round(100 * sum(1 for d in docs if d.auto_approved) / len(docs), 1) if docs else 0.0,
+        # every rule that stopped or flagged an invoice: most frequent first, then most severe
+        "top_rules": [
+            {"rule": f"{key.split('|')[0]} {rule_meta[key][0]}", "code": key.split("|")[0], "key": key,
+             "title": rule_meta[key][0], "severity": rule_meta[key][1], "count": n}
+            for key, n in sorted(rule_hits.items(), key=lambda kv: (-kv[1], -SEV_RANK[rule_meta[kv[0]][1]], kv[0]))
+        ],
         "running": len(session.exec(select(Run).where(col(Run.status).in_(["queued", "running"]))).all()),
         "extractor": active_extractor_label(),
     }

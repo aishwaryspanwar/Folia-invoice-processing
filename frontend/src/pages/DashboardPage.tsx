@@ -11,7 +11,7 @@ import { SegGauge, SegMeter } from '@/components/Meters'
 import { PillGroup } from '@/components/ui/tabs'
 import { api } from '@/lib/api'
 import { DECISION_META, inr, ms, STATUS_LABEL, timeAgo } from '@/lib/format'
-import type { Decision } from '@/lib/types'
+import type { Decision, Stats } from '@/lib/types'
 import { cn, prefersReducedMotion } from '@/lib/utils'
 
 gsap.registerPlugin(useGSAP)
@@ -24,38 +24,63 @@ function initials(name: string | null) {
   return name.split(/\s+/).filter((w) => /^[A-Za-z]/.test(w)).slice(0, 2).map((w) => w[0].toUpperCase()).join('')
 }
 
-/** Vertical bars with the largest one highlighted in striped violet (Payment Sources style). */
-function RuleBars({ data }: { data: { rule: string; count: number }[] }) {
+const SEV_LABEL: Record<string, string> = { BLOCK: 'rejected', HOLD: 'held for review', WARN: 'note' }
+
+const SEV_FILL: Record<string, string> = {
+  BLOCK: 'linear-gradient(180deg, #ff6b78, #c9303f)',
+  HOLD: 'linear-gradient(180deg, #fdab6a, #d9701f)',
+  WARN: 'linear-gradient(180deg, #fcd34d, #c9950f)',
+}
+
+/**
+ * Every rule that stopped or flagged an invoice. Bars are coloured by severity and all carry a count.
+ * Von Restorff: the single most frequent rule (if there is one) gets the striped violet highlight.
+ */
+const MAX_BARS = 12
+
+function RuleBars({ data: all }: { data: Stats['top_rules'] }) {
+  // never drop a rule silently: show the first MAX_BARS and say how many more fired
+  const data = all.slice(0, MAX_BARS)
+  const hidden = all.slice(MAX_BARS)
   const max = Math.max(1, ...data.map((d) => d.count))
-  const top = data.findIndex((d) => d.count === max)
+  const leaders = data.filter((d) => d.count === max)
+  const top = leaders.length === 1 ? leaders[0].key : null
   return (
-    <div className="flex items-end justify-center gap-3">
-      {data.map((d, i) => {
-        const [code, ...rest] = d.rule.split(' ')
-        const hi = i === top
-        return (
-          <div key={d.rule} className="flex min-w-0 max-w-[120px] flex-1 flex-col items-center gap-2" title={d.rule}>
-            <div className="relative flex h-[160px] w-full items-end">
-              {hi && (
-                <span className="absolute left-1/2 z-10 -translate-x-1/2 rounded-full bg-black px-2.5 py-1 text-[11px] font-medium ring-1 ring-white/15 tnum" style={{ bottom: `calc(${(d.count / max) * 100}% + 10px)` }}>
-                  {d.count}
-                </span>
-              )}
-              <div
-                data-bar
-                className={cn('w-full rounded-[14px]', hi ? '' : 'bg-white/[0.09]')}
-                style={{
-                  height: `${Math.max(8, (d.count / max) * 100)}%`,
-                  background: hi ? 'repeating-linear-gradient(135deg, #8538fd 0 7px, #7429f0 7px 14px)' : undefined,
-                  boxShadow: hi ? '0 10px 30px -10px rgb(133 56 253 / 0.7)' : undefined,
-                }}
-              />
+    <div>
+      <div className="flex items-end gap-2">
+        {data.map((d) => {
+          const hi = d.key === top
+          return (
+            <div key={d.key} className="flex min-w-0 max-w-[110px] flex-1 flex-col items-center gap-2" title={`${d.code} ${d.title} — ${d.count} invoice(s), ${SEV_LABEL[d.severity]}`}>
+              <div className="relative flex h-[150px] w-full flex-col items-stretch justify-end">
+                <span className={cn('mb-1.5 self-center rounded-full px-2 py-0.5 text-[11px] font-medium tnum', hi ? 'bg-black ring-1 ring-white/15' : 'text-ink-300')}>{d.count}</span>
+                <div
+                  data-bar
+                  className="w-full rounded-[12px]"
+                  style={{
+                    height: `${Math.max(10, (d.count / max) * 100)}%`,
+                    background: hi ? 'repeating-linear-gradient(135deg, #8538fd 0 7px, #7429f0 7px 14px)' : SEV_FILL[d.severity],
+                    opacity: hi ? 1 : 0.85,
+                    boxShadow: hi ? '0 10px 30px -10px rgb(133 56 253 / 0.7)' : undefined,
+                  }}
+                />
+              </div>
+              <span className="font-mono text-[11px] text-ink-200">{d.code}</span>
+              <span className="line-clamp-2 h-[28px] w-full text-center text-[10.5px] leading-tight text-ink-500">{d.title}</span>
             </div>
-            <span className="font-mono text-[11px] text-ink-300">{code}</span>
-            <span className="line-clamp-1 w-full text-center text-[10.5px] text-ink-500">{rest.join(' ')}</span>
-          </div>
-        )
-      })}
+          )
+        })}
+      </div>
+      {hidden.length > 0 && (
+        <p className="mt-3 text-center text-[11.5px] text-ink-400" title={hidden.map((h) => `${h.code} ${h.title} ×${h.count}`).join(', ')}>
+          +{hidden.length} more rule{hidden.length > 1 ? 's' : ''}: {hidden.map((h) => h.code).join(', ')}
+        </p>
+      )}
+      <div className="mt-4 flex justify-center gap-4 text-[11px] text-ink-500">
+        {(['BLOCK', 'HOLD', 'WARN'] as const).map((k) => (
+          <span key={k} className="inline-flex items-center gap-1.5"><span className="size-2.5 rounded-[3px]" style={{ background: SEV_FILL[k] }} />{k === 'BLOCK' ? 'Rejected' : k === 'HOLD' ? 'Held for review' : 'Note'}</span>
+        ))}
+      </div>
     </div>
   )
 }
@@ -66,24 +91,26 @@ export function DashboardPage() {
   const [q, setQ] = useState('')
   const [decision, setDecision] = useState<Decision | ''>('')
   const root = useRef<HTMLDivElement>(null)
-  const { data: stats } = useQuery({ queryKey: ['stats'], queryFn: api.stats, refetchInterval: 5000 })
+  // poll quickly while something is processing, so a finished run's row and totals update within ~1.5 s
+  const { data: stats } = useQuery({ queryKey: ['stats'], queryFn: api.stats, refetchInterval: (q) => (q.state.data?.running ? 1500 : 5000) })
   const { data: runs } = useQuery({
     queryKey: ['runs', q, decision],
-    queryFn: () => api.runs({ q, decision, page_size: 100 }),
-    refetchInterval: 5000,
+    // filter by where each invoice stands now, the same rule as the tile counts (lists every submission of it)
+    queryFn: () => api.runs({ q, outcome: decision, page_size: 100 }),
+    refetchInterval: (q) => (stats?.running || q.state.data?.items.some((r) => r.status === 'queued' || r.status === 'running') ? 1500 : 5000),
     placeholderData: keepPreviousData,
   })
 
   useGSAP(() => {
     if (prefersReducedMotion() || !stats) return
-    gsap.from('[data-kpi]', { opacity: 0, y: 14, duration: 0.5, stagger: 0.06, ease: 'power3.out' })
+    gsap.fromTo('[data-kpi]', { opacity: 0, y: 14 }, { opacity: 1, y: 0, duration: 0.5, stagger: 0.06, ease: 'power3.out', clearProps: 'opacity,transform' })
     gsap.from('[data-bar]', { scaleY: 0, transformOrigin: 'bottom', duration: 0.7, stagger: 0.05, ease: 'power3.out', delay: 0.2 })
   }, { scope: root, dependencies: [!!stats] })
 
   // staggering: list rows cascade in once, on first load
   useGSAP(() => {
     if (prefersReducedMotion() || !runs?.items.length) return
-    gsap.from('[data-row]', { opacity: 0, y: 10, duration: 0.35, stagger: 0.035, ease: 'power3.out' })
+    gsap.fromTo('[data-row]', { opacity: 0, y: 10 }, { opacity: 1, y: 0, duration: 0.35, stagger: 0.035, ease: 'power3.out', clearProps: 'opacity,transform' })
   }, { scope: root, dependencies: [!!runs] })
 
   const counts: Record<Decision, number> = {
@@ -92,7 +119,8 @@ export function DashboardPage() {
     NEEDS_REVIEW: stats?.needs_review ?? 0,
     REJECTED: stats?.rejected ?? 0,
   }
-  const total = stats?.total_runs ?? 0
+  // counts, percentages and money all follow one rule: each invoice (PDF) once, at its current status
+  const total = stats?.total_documents ?? 0
 
   return (
     <div ref={root}>
@@ -111,6 +139,7 @@ export function DashboardPage() {
             <CountUp value={Number(stats?.value_auto_approved ?? 0)} format={(n) => inr(n.toFixed(2))} />
           </p>
           <p className="mt-3 text-center text-[13px] text-white/70">
+            {Number(stats?.value_reviewer_approved ?? 0) > 0 && <>{inr(stats?.value_reviewer_approved)} approved by a reviewer · </>}
             {inr(stats?.value_held ?? '0')} on hold · {inr(stats?.value_blocked ?? '0')} stopped
           </p>
           <div className="mt-7 grid grid-cols-4 gap-2">
@@ -137,7 +166,7 @@ export function DashboardPage() {
           <SegMeter value={(stats?.touchless_rate ?? 0) / 100} segments={34} height={40} className="mt-5" label="Touchless rate" />
           <div className="mt-auto grid grid-cols-3 gap-3 border-t border-white/[0.06] pt-5">
             {[
-              ['Processed', <CountUp key="p" value={total} />],
+              ['Processed', <CountUp key="p" value={stats?.total_runs ?? 0} />],
               ['Awaiting review', <CountUp key="a" value={stats?.pending_review ?? 0} />],
               ['Avg time', <CountUp key="t" value={stats?.avg_duration_ms ?? 0} format={(n) => ms(Math.round(n))} />],
             ].map(([k, v]) => (
@@ -157,7 +186,7 @@ export function DashboardPage() {
             <SegGauge parts={DECISIONS.map((d) => ({ key: d, value: counts[d], color: DECISION_META[d].color }))} size={190}>
               <div>
                 <p className="text-[34px] font-light leading-none tnum">{total}</p>
-                <p className="mt-1 text-[12px] text-ink-500">runs</p>
+                <p className="mt-1 text-[12px] text-ink-500">invoices</p>
               </div>
             </SegGauge>
             <ul className="flex-1 space-y-4">
@@ -175,8 +204,8 @@ export function DashboardPage() {
         </div>
         <div data-kpi className="glass p-7">
           <div className="flex items-baseline justify-between">
-            <p className="text-[18px] font-normal">What stopped invoices</p>
-            <span className="text-[12px] text-ink-500">rules that fired</span>
+            <p className="text-[18px] font-normal">What flagged invoices</p>
+            <span className="text-[12px] text-ink-500">rules that stopped, held or noted</span>
           </div>
           <div className="mt-6">
             {stats?.top_rules.length ? <RuleBars data={stats.top_rules} /> : <p className="grid h-[210px] place-items-center text-sm text-ink-500">No flagged runs yet.</p>}
@@ -230,7 +259,9 @@ export function DashboardPage() {
             </button>
           ))}
           {runs && runs.items.length === 0 && (
-            <p className="rounded-[22px] bg-ink-850 py-14 text-center text-sm text-ink-500">No runs yet — process an invoice from the Process page.</p>
+            <p className="rounded-[22px] bg-ink-850 py-14 text-center text-sm text-ink-500">
+              {q || decision ? <>No runs match {q ? <>“{q}”</> : null}{q && decision ? ' with ' : ''}{decision ? DECISION_META[decision].label.toLowerCase() : ''}. <button className="text-accent-soft hover:text-white" onClick={() => { setQ(''); setDecision('') }}>Clear filters</button></> : 'No runs yet — process an invoice from the Process page.'}
+            </p>
           )}
         </div>
       </section>

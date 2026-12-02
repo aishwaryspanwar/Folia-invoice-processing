@@ -10,6 +10,8 @@ export interface StreamState {
   completed: boolean
   decision: string | null
   error: string | null
+  /** the server said this run no longer exists (e.g. cleared by a demo reset) */
+  gone: boolean
 }
 
 /**
@@ -19,6 +21,7 @@ export interface StreamState {
 export function useRunStream(runId: number | null): StreamState {
   const [events, setEvents] = useState<RunEvent[]>([])
   const [error, setError] = useState<string | null>(null)
+  const [gone, setGone] = useState(false)
   const seen = useRef<Set<number>>(new Set())
 
   useEffect(() => {
@@ -26,6 +29,7 @@ export function useRunStream(runId: number | null): StreamState {
     seen.current = new Set()
     setEvents([])
     setError(null)
+    setGone(false)
     const es = new EventSource(`/api/runs/${runId}/stream`)
     let done = false
     es.onmessage = (msg) => {
@@ -38,7 +42,15 @@ export function useRunStream(runId: number | null): StreamState {
         es.close()
       }
     }
-    es.onerror = () => {
+    es.onerror = (e) => {
+      // a named "error" event from the server carries data (e.g. the run was deleted by a reset): that is
+      // final, so stop instead of letting EventSource reconnect forever. A bare network error has no data.
+      if ((e as MessageEvent).data) {
+        done = true
+        es.close()
+        setGone(true)
+        return
+      }
       if (!done) setError('Live connection interrupted — retrying…')
     }
     es.onopen = () => setError(null)
@@ -67,6 +79,6 @@ export function useRunStream(runId: number | null): StreamState {
         current = null
       }
     }
-    return { events, stages, current, completed, decision, error }
-  }, [events, error])
+    return { events, stages, current, completed, decision, error, gone }
+  }, [events, error, gone])
 }

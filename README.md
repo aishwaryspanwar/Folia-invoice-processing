@@ -83,7 +83,7 @@ flowchart LR
 ```
 
 - **Backend:** FastAPI + SQLModel (SQLite) + Pydantic v2. The pipeline lives in [backend/app/pipeline/](backend/app/pipeline/), one module per stage. Policy is in [backend/app/policy.yaml](backend/app/policy.yaml).
-- **Frontend:** React 18, Vite, TypeScript, Tailwind and shadcn-style components. TanStack Query fetches data, react-pdf shows the invoice, Recharts draws the charts, GSAP handles motion, and react-three-fiber renders the "document scanner" scene.
+- **Frontend:** React 18, Vite, TypeScript, Tailwind and shadcn-style components. TanStack Query fetches data, react-pdf shows the invoice, the charts are small custom components (no chart library), GSAP handles motion, and react-three-fiber renders the "document scanner" scene.
 - **One process** serves the API and the built SPA, with an SPA fallback. There's no CORS and only one URL to deploy.
 
 ---
@@ -174,7 +174,7 @@ How severities map to decisions: **BLOCK → Rejected · HOLD → Needs review �
 
 ## Demo script (10–12 minutes)
 
-Before starting, open **Scenarios → Reset demo data**. Order matters, because S4 depends on S3. Everything below runs from the **Process** page with the "Run" buttons on the demo cards.
+Before starting, use **Reset demo data** at the bottom of the **Process** page. Order matters, because S4 depends on S3. Everything below runs from the **Process** page with the "Run" buttons on the demo cards.
 
 | Step | Run | What to show | What to say |
 |---|---|---|---|
@@ -185,7 +185,7 @@ Before starting, open **Scenarios → Reset demo data**. Order matters, because 
 | 4 | **S5** Disguised duplicate | *Duplicates*: tier 2, `INV2041-R` → `INV2041`. **Rejected**. | "New number, new date, same invoice we already paid. Normalizing the number catches it before we pay twice." |
 | 5 | **S6** Bank change | Red fraud banner. Next action: call the number on file. | "Everything matches, which is exactly what a fraudster makes sure of. Changed bank details always go to a human. The system tells them to call the number in our master, not the one on the invoice." Then go to **Review queue**: it's at the top. Approve it with a reason to show the audit trail. |
 | 6 | **S7** Scan | The PDF is visibly tilted and smudged. *Verify*: trust **LOW**, line 1 maths fails. *PO match*: **inferred** PO-5501. | "The AI read a smudged 3 as an 8. We don't trust the AI's word for it: the maths doesn't add up, so trust drops and a person checks. We still suggest the most likely PO so their job is quick." |
-| 7 | — | **Dashboard**, then **Scenarios → Run all** (9/9 ✓), then **Policy** | "Every outcome rolls up here. The whole scenario set re-runs in seconds, as a regression check. And the tolerances are configuration finance owns, not code." |
+| 7 | — | **Dashboard**, then **Process → Check all scenarios → Run all** (9/9 ✓), then **Policy** | "Every outcome rolls up here. The whole scenario set re-runs in seconds, as a regression check. And the tolerances are configuration finance owns, not code." |
 
 Optional: drop any real invoice PDF on the Process page. With a Gemini key it's extracted live. Without one, it degrades to *Needs review (R00)* rather than failing.
 
@@ -199,6 +199,15 @@ docker build -t folia .
 docker run -p 8000:8000 -e GEMINI_API_KEY=... folia
 ```
 The [Dockerfile](Dockerfile) builds the UI with Node 22, then runs it under Python 3.12-slim as a non-root user, with a health check on `/api/health`.
+
+**Hugging Face Spaces (free, the hosted demo):** the same Docker image runs as a Docker Space.
+```bash
+pip install huggingface_hub
+hf auth login                                         # token with "write" access
+python deploy/huggingface/deploy.py <user>/folia --dry-run      # check what will be uploaded
+python deploy/huggingface/deploy.py <user>/folia --set-secret   # upload + copy GEMINI_API_KEY from .env
+```
+The script uploads through the Hub API in one commit, because the Hub refuses the demo PDFs over plain `git push`. It never uploads `.env`, local data or dependencies, and it swaps in the Space's own README ([deploy/huggingface/README.md](deploy/huggingface/README.md)), which carries the Space settings (Docker, port 8000). The first build takes a few minutes. Storage is ephemeral, so demo data re-seeds on every restart, and the Space sleeps after about 48 hours without visitors. Share the direct `https://<user>-folia.hf.space` link rather than the Space page, because the page wraps the app in a frame.
 
 **Render:** push the repo and create a Blueprint from [render.yaml](render.yaml). Then set `GEMINI_API_KEY` in the dashboard. The free plan's disk is ephemeral, so the DB re-seeds on each cold start (fine for a demo). For persistence, attach a disk and set `DATA_DIR`.
 
@@ -264,6 +273,6 @@ All timing and easing comes from one module, [frontend/src/lib/motion.ts](fronte
 | **Fitts's law** | Whole scenario cards and run rows are the click targets. Approve and Reject are large, full-width buttons directly under the reason. |
 | **Hick's law** | A held invoice shows two choices, Approve or Reject. The rare Override is demoted to a quiet link. A "Next up" marker removes the "which scenario now?" decision. |
 | **Von Restorff effect** | The reason that drove the decision is singled out as "Main reason" with a violet outline. Fraud flags, edge-case cards and "Next up" stand apart visually. |
-| **Frequency of use** | Keys 1–6 jump between pages, the review count sits on the nav, and the next demo scenario is surfaced. |
+| **Frequency of use** | Keys 1–5 jump between pages, the review count sits on the nav, and the next demo scenario is surfaced. |
 
 **Not applied, on purpose.** Rubber banding is resistance when you drag or scroll past a boundary. Folia has no draggable or bounded-scroll interactions where it would mean anything, and faking one would add motion without purpose. Native overscroll already provides it where the platform does.

@@ -13,7 +13,7 @@ import { STAGES } from './stages'
 gsap.registerPlugin(useGSAP)
 
 
-/* eslint-disable @typescript-eslint/no-explicit-any */
+/* eslint-disable @typescript-eslint/no-explicit-any -- stage payloads and rule evidence are free-form JSON whose shape differs per stage; they are read field by field where shown */
 /** Auto-expand a finished stage only when it found something worth showing. */
 function noteworthy(key: StageKey, p: Record<string, any>): boolean {
   switch (key) {
@@ -162,7 +162,7 @@ export function PipelineStepper({ stream }: { stream: StreamState }) {
   return (
     <div>
       <div className="mb-6 flex items-center gap-4">
-        <SegMeter value={done / STAGES.length} segments={30} height={22} className="flex-1" label="Pipeline progress" />
+        <SegMeter value={done / STAGES.length} segments={STAGES.length} height={22} className="flex-1" label="Pipeline progress" />
         <span className="text-[13px] text-ink-400 tnum">{done}/{STAGES.length}</span>
       </div>
       <ol>

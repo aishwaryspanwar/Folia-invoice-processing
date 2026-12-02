@@ -1,8 +1,9 @@
 """Pipeline orchestration. Every stage writes events to run_events — the single source of truth
 for the live view (SSE), the audit trail and the dashboard.
 
-Runs are processed one at a time (a global lock), like a queue: PO balances are read during
-reconciliation and written at decision time, so serial processing keeps them consistent.
+Runs are processed one at a time, like a queue: PO balances are read during reconciliation and written
+at decision time. LEDGER_LOCK serialises everything that reads-then-writes PO balances or invoice
+status (runs, reviews and demo resets), so a balance can't change between a run's checks and its decision.
 """
 from __future__ import annotations
 
@@ -12,6 +13,7 @@ import threading
 import time
 from collections.abc import Callable
 from datetime import datetime, timezone
+from decimal import Decimal
 from pathlib import Path
 from typing import Any
 
@@ -20,8 +22,6 @@ from sqlmodel import Session, func, select
 from ..config import settings
 from ..db import engine
 from ..models import Invoice, RuleResultRow, Run, RunEvent
-from decimal import Decimal
-
 from ..money import fmt_inr, to_str
 from ..policy import get_policy
 from ..schemas import Decision, RuleResult, Severity
@@ -46,13 +46,14 @@ STAGES: list[tuple[str, str]] = [
     ("duplicates", "Duplicates"), ("rules", "Rules"), ("decide", "Decide"),
 ]
 STAGE_LABEL = dict(STAGES)
+SEV_WORD = {"WARN": "NOTE"}  # the UI calls a WARN a "note"
 
 STATUS_FOR = {
     Decision.APPROVED: "approved", Decision.APPROVED_WITH_NOTE: "approved_with_note",
     Decision.NEEDS_REVIEW: "needs_review", Decision.REJECTED: "rejected",
 }
 
-_PIPELINE_LOCK = threading.Lock()
+LEDGER_LOCK = threading.Lock()
 
 
 def _now() -> datetime:
@@ -66,20 +67,18 @@ class Emitter:
         last = session.exec(select(func.max(RunEvent.seq)).where(RunEvent.run_id == run_id)).one()
         self.seq = int(last or 0)
 
-    def emit(self, stage: str, status: str, detail: str = "", payload: dict[str, Any] | None = None) -> None:
+    def emit(self, stage: str, status: str, detail: str = "", payload: dict[str, Any] | None = None,
+             commit: bool = True) -> None:
+        """commit=False lets a caller put the event in the same transaction as the change it records."""
         self.seq += 1
         self.s.add(RunEvent(run_id=self.run_id, seq=self.seq, stage=stage, status=status, detail=detail,
                             payload_json=json.dumps(payload or {}, default=str, ensure_ascii=False)))
-        self.s.commit()
-
-
-def append_event(run_id: int, stage: str, status: str, detail: str, payload: dict[str, Any] | None = None) -> None:
-    with Session(engine) as s:
-        Emitter(s, run_id).emit(stage, status, detail, payload)
+        if commit:
+            self.s.commit()
 
 
 def run_pipeline(run_id: int, delay_ms: int | None = None) -> str | None:
-    with _PIPELINE_LOCK:
+    with LEDGER_LOCK:
         return _run(run_id, delay_ms)
 
 
@@ -130,7 +129,9 @@ def _run(run_id: int, delay_ms: int | None) -> str | None:
                     message=f"The {STAGE_LABEL[key]} step hit an internal error ({type(exc).__name__}); "
                             "a person should process this invoice.",
                     evidence={"stage": key, "error": str(exc)[:300]}))
-                ev.emit(key, "stage_failed", f"{type(exc).__name__}: {exc}"[:400], {"error": str(exc)[:1000]})
+                # plain words for the reader; the exception stays in the payload and the server log for engineers
+                ev.emit(key, "stage_failed", "This step hit an internal error, so a person should process this invoice.",
+                        {"error": f"{type(exc).__name__}: {exc}"[:1000]})
 
         # 1. ingest -------------------------------------------------------------------------
         def do_ingest() -> tuple[str, dict[str, Any]]:
@@ -142,8 +143,12 @@ def _run(run_id: int, delay_ms: int | None) -> str | None:
             s.commit()
             ctx.doc_kind = info["doc_kind"]
             payload = {k: v for k, v in info.items() if k != "text_layer"}
+            if not info["pages"]:
+                return (f"Could not open this as a PDF (damaged, or not really a PDF); SHA-256 {info['file_hash'][:12]}…",
+                        payload)
             kind = "digital PDF with a text layer" if info["doc_kind"] == "digital" else "scanned image (no text layer)"
-            return (f"{info['pages']} page(s), {kind}; SHA-256 {info['file_hash'][:12]}…", payload)
+            pages = f"{info['pages']} page" + ("" if info["pages"] == 1 else "s")
+            return (f"{pages}, {kind}; SHA-256 {info['file_hash'][:12]}…", payload)
 
         stage("ingest", do_ingest)
 
@@ -156,16 +161,21 @@ def _run(run_id: int, delay_ms: int | None) -> str | None:
             s.commit()
             if x is None:
                 ctx.extraction_ok = False
-                errs = "; ".join(f"{a['extractor']}: {a.get('error')}" for a in res["attempts"])
                 ctx.extraction_error = "all extractors failed"
                 broken["flag"] = True
-                ev.emit("extract", "stage_failed", f"No extractor could read this file ({errs})",
+                live = [a for a in res["attempts"] if a["extractor"] != "fixture"]
+                why = ("the AI reader could not pull invoice fields out of it" if live
+                       else "no AI reader is set up for new uploads, and there is no saved reading of this file")
+                # plain-language summary up front; the raw provider errors stay in the payload for engineers
+                ev.emit("extract", "stage_failed", f"Couldn't read this file: {why}. A person needs to look at it.",
                         {"attempts": res["attempts"]})
                 return None
             st["extraction"] = x
-            src = {"hit": "cache hit", "fixture": "offline fixture (cached ground truth)", "miss": "live call"}[res["cache"]]
+            src = {"hit": "from cache", "fixture": "saved reading", "miss": "live call"}[res["cache"]]
+            who = "saved reading" if res["extractor"] == "fixture" else f"read by {res['extractor']}"
             n = len(x.line_items)
-            return (f"{res['extractor']} · {src} · {n} line item(s), invoice {x.invoice_number or '?'}",
+            how = who if res["cache"] == "fixture" else f"{who} · {src}"
+            return (f"{how} · {n} line item(s), invoice {x.invoice_number or '?'}",
                     {"extractor": res["extractor"], "cache": res["cache"], "attempts": res["attempts"],
                      "extraction": x.model_dump()})
 
@@ -253,7 +263,7 @@ def _run(run_id: int, delay_ms: int | None) -> str | None:
             results = run_rules(ctx) + extra_results
             st["results"] = results
             counts = {sev.value: sum(1 for r in results if r.severity == sev) for sev in Severity}
-            return (f"{len(results)} rules evaluated — " + ", ".join(f"{v} {k}" for k, v in counts.items() if v),
+            return (f"{len(results)} rules evaluated — " + ", ".join(f"{v} {SEV_WORD.get(k, k)}" for k, v in counts.items() if v),
                     {"results": [r.model_dump(mode="json") for r in results], "counts": counts})
 
         stage("rules", do_rules, always=True)

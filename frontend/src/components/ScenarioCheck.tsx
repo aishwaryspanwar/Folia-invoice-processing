@@ -3,10 +3,10 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import gsap from 'gsap'
 import { CheckCircle2, Loader2, Play, RotateCcw, XCircle } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 import { toast } from 'sonner'
 import { DecisionBadge } from '@/components/DecisionBadge'
-import { PageHeader } from '@/components/Layout'
+import { SectionHeader } from '@/components/Meters'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogTrigger } from '@/components/ui/dialog'
 import { api } from '@/lib/api'
@@ -52,7 +52,8 @@ function Row({ r }: { r: SuiteRow }) {
   )
 }
 
-export function SuitePage() {
+/** Runs all nine demos S1 → S9 from a clean slate and scores each decision against the expected one. */
+export function ScenarioCheck() {
   const qc = useQueryClient()
   const [suiteId, setSuiteId] = useState<string | null>(null)
   const { data: latest } = useQuery({ queryKey: ['suite-latest'], queryFn: api.latestSuite, enabled: !suiteId })
@@ -65,6 +66,19 @@ export function SuitePage() {
     enabled: !!suiteId,
     refetchInterval: (q) => (q.state.data?.status === 'completed' ? false : 400),
   })
+  // /#check (and the old /suite link) lands here, but only once everything above and inside this section has
+  // loaded: scrolling earlier gets capped by a still-short page and then pushed down as content arrives
+  const { hash } = useLocation()
+  const section = useRef<HTMLElement>(null)
+  const { isFetched: cardsLoaded } = useQuery({ queryKey: ['demo-invoices'], queryFn: api.demoInvoices })
+  const ready = cardsLoaded && (suiteId ? !!suite : latest !== undefined)
+  const scrolled = useRef(false)
+  useEffect(() => {
+    if (hash !== '#check' || !ready || scrolled.current) return
+    scrolled.current = true
+    requestAnimationFrame(() => section.current?.scrollIntoView({ block: 'start' }))
+  }, [hash, ready])
+
   const score = useRef<HTMLSpanElement>(null)
   const wasRunning = useRef(false)
   useEffect(() => {
@@ -88,11 +102,16 @@ export function SuitePage() {
     onError: (e: Error) => toast.error('Could not start suite', { description: e.message }),
   })
   const [confirm, setConfirm] = useState(false)
+  const [confirmRun, setConfirmRun] = useState(false)
   const reset = useMutation({
     mutationFn: api.resetDemo,
     onSuccess: () => {
       toast.success('Demo data reset', { description: 'Vendors, POs and history restored; runs cleared.' })
       setConfirm(false)
+      // old suite results point at runs that no longer exist
+      setSuiteId(null)
+      qc.removeQueries({ queryKey: ['suite'] })
+      qc.setQueryData(['suite-latest'], null)
       qc.invalidateQueries()
     },
     onError: (e: Error) => toast.error('Reset failed', { description: e.message }),
@@ -103,16 +122,15 @@ export function SuitePage() {
   const allPassed = suite?.status === 'completed' && suite.passed === suite.rows.length
 
   return (
-    <div>
-      <PageHeader
-        title="Scenario"
-        muted="suite"
-        subtitle="Resets the demo data, then runs all nine demo invoices S1 → S9 through the real pipeline in order and compares each decision with the expected one. The same check runs in CI as a pytest."
-        actions={
-          <>
+    <section ref={section} id="check" className="scroll-mt-24">
+      <SectionHeader
+        index={2}
+        title="Check all scenarios"
+        right={
+          <div className="flex gap-2">
             <Dialog open={confirm} onOpenChange={setConfirm}>
               <DialogTrigger asChild>
-                <Button variant="ghost" disabled={!!running}><RotateCcw /> Reset demo data</Button>
+                <Button variant="ghost" size="sm" disabled={!!running}><RotateCcw /> Reset demo data</Button>
               </DialogTrigger>
               <DialogContent title="Reset demo data?" description="Clears every run, review and invoice from this demo and restores the seeded vendors, POs and invoice history. Cached extractions are kept.">
                 <div className="flex justify-end gap-2">
@@ -121,12 +139,26 @@ export function SuitePage() {
                 </div>
               </DialogContent>
             </Dialog>
-            <Button variant="primary" onClick={() => start.mutate()} disabled={!!running || start.isPending}>
-              {running ? <Loader2 className="animate-spin" /> : <Play />} {running ? 'Running…' : 'Run all scenarios'}
-            </Button>
-          </>
+            <Dialog open={confirmRun} onOpenChange={setConfirmRun}>
+              <DialogTrigger asChild>
+                <Button variant="primary" size="sm" disabled={!!running || start.isPending}>
+                  {running ? <Loader2 className="animate-spin" /> : <Play />} {running ? 'Running…' : 'Run all scenarios'}
+                </Button>
+              </DialogTrigger>
+              <DialogContent title="Run all nine scenarios?" description="This starts from a clean slate: current runs, reviews and approvals are cleared first, then S1 → S9 run in order.">
+                <div className="flex justify-end gap-2">
+                  <Button variant="ghost" onClick={() => setConfirmRun(false)}>Cancel</Button>
+                  <Button variant="primary" onClick={() => { setConfirmRun(false); start.mutate() }}>Reset & run all</Button>
+                </div>
+              </DialogContent>
+            </Dialog>
+          </div>
         }
       />
+      <p className="mb-6 max-w-2xl text-[15px] font-light text-ink-400">
+        Resets the demo data, then runs all nine invoices through the real pipeline in order and compares each decision
+        with the expected one. The same check runs in CI as a pytest.
+      </p>
 
       {suite ? (
         <div className="glass overflow-hidden">
@@ -149,12 +181,11 @@ export function SuitePage() {
           </table>
         </div>
       ) : (
-        <div className="glass grid place-items-center gap-3 py-20 text-center">
-          <Play className="size-8 text-accent" />
-          <p className="font-medium">Run the nine scenarios end to end</p>
-          <p className="max-w-md text-sm text-ink-500">Takes a few seconds. Uses the same pipeline as uploads — only the inter-stage pause is shortened.</p>
+        <div className="glass flex items-center gap-4 px-6 py-5">
+          <Play className="size-6 shrink-0 text-accent" />
+          <p className="text-sm text-ink-400"><span className="font-medium text-ink-100">No check run yet.</span> “Run all scenarios” takes a few seconds and uses the same pipeline as uploads; only the pause between stages is shortened.</p>
         </div>
       )}
-    </div>
+    </section>
   )
 }

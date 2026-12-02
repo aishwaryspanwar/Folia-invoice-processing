@@ -39,6 +39,3 @@ frontend/dist/
 .DS_Store
 Thumbs.db
 desktop.ini
-
-# ---- local tooling ----
-.claude/settings.local.json

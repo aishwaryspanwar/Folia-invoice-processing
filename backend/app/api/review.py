@@ -6,13 +6,13 @@ from typing import Any, Literal
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
-from sqlmodel import Session, col, select
+from sqlmodel import Session, col, select, update
 
 from ..db import get_session
 from ..models import Invoice, PurchaseOrder, Review, RuleResultRow, Run, Vendor
 from ..money import from_str
 from ..pipeline import billing
-from ..pipeline.runner import Emitter
+from ..pipeline.runner import LEDGER_LOCK, Emitter
 
 router = APIRouter(prefix="/api/review", tags=["review"])
 
@@ -23,39 +23,67 @@ ALLOWED = {
 }
 
 
+PAST = {"approve": "approved", "reject": "rejected", "override": "overridden"}
+STATUS_WORDS = {"needs_review": "waiting for review", "approved": "already approved",
+                "approved_with_note": "already approved with a note", "rejected": "already rejected"}
+
+REASON_MIN, REASON_MAX = 5, 1000
+
+
 class ReviewIn(BaseModel):
     action: Literal["approve", "reject", "override"]
-    reason: str = Field(..., min_length=5, max_length=1000)
+    reason: str = Field(..., max_length=20000)  # real limits checked below, with readable messages
     reviewer: str = Field("AP Manager", max_length=80)
+
+
+def check_reason(raw: str) -> str:
+    reason = " ".join(raw.split())  # collapse runs of whitespace: "a   b" is not a five-character reason
+    if len(reason.replace(" ", "")) < REASON_MIN:
+        raise HTTPException(422, f"Write a reason of at least {REASON_MIN} characters (spaces don't count)")
+    if len(reason) > REASON_MAX:
+        raise HTTPException(422, f"Keep the reason to {REASON_MAX:,} characters or fewer (it is {len(reason):,})")
+    return reason
 
 
 @router.post("/{invoice_id}")
 def act(invoice_id: int, body: ReviewIn, session: Session = Depends(get_session)) -> dict[str, Any]:
+    reason = check_reason(body.reason)
+    # Reviews read-check-write an invoice and a PO balance. The ledger lock serialises them with each other
+    # and with pipeline runs, so two clicks, an approve racing a reject, or a run's reconcile step can never
+    # see a balance that is about to change.
+    with LEDGER_LOCK:
+        return _act(session, invoice_id, body, reason)
+
+
+def _act(session: Session, invoice_id: int, body: ReviewIn, reason: str) -> dict[str, Any]:
+    session.expire_all()  # read the invoice as it is now, after any review that held the lock before us
     inv = session.get(Invoice, invoice_id)
     if inv is None:
         raise HTTPException(404, "Invoice not found")
-    reason = body.reason.strip()
-    if len(reason) < 5:
-        raise HTTPException(422, "A reason (at least 5 characters) is required")
-    if inv.status not in ALLOWED[body.action]:
-        raise HTTPException(409, f"Cannot {body.action} an invoice that is '{inv.status}'")
     prev = inv.status
+    if prev not in ALLOWED[body.action]:
+        raise HTTPException(409, f"This invoice is {STATUS_WORDS.get(prev, prev)}, so it can't be {PAST[body.action]} now. "
+                                 "Refresh to see its current state.")
     new_status = "rejected" if body.action == "reject" else "approved"
+    # compare-and-set: the status moves only if it is still what we checked, so exactly one request wins
+    # even without the lock (e.g. a second server process)
+    moved = session.exec(update(Invoice).where(col(Invoice.id) == invoice_id, col(Invoice.status) == prev)
+                         .values(status=new_status))
+    if moved.rowcount != 1:
+        session.rollback()
+        raise HTTPException(409, "Someone else decided this invoice just now. Refresh to see its current state.")
+    session.refresh(inv)
     bill: dict[str, Any] = {"applied": False}
-    # one transaction: status + PO balance + review record + audit event
-    inv.status = new_status
-    session.add(inv)
     if new_status == "approved":
         bill = billing.apply_billing(session, inv)
-    review = Review(invoice_id=invoice_id, run_id=inv.run_id, action=body.action, reason=reason,
-                    reviewer=body.reviewer, previous_status=prev, new_status=new_status)
-    session.add(review)
-    session.commit()
+    session.add(Review(invoice_id=invoice_id, run_id=inv.run_id, action=body.action, reason=reason,
+                       reviewer=body.reviewer, previous_status=prev, new_status=new_status))
     if inv.run_id:
         Emitter(session, inv.run_id).emit(
             "review", "review", f"{body.reviewer} chose {body.action.upper()}: {reason}",
             {"action": body.action, "reason": reason, "reviewer": body.reviewer, "previous_status": prev,
-             "new_status": new_status, "billing": bill})
+             "new_status": new_status, "billing": bill}, commit=False)
+    session.commit()  # one transaction: status + PO balance + review record + audit event
     return {"ok": True, "status": new_status, "billing": bill}
 
 

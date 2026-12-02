@@ -6,7 +6,6 @@ import { cn } from '@/lib/utils'
 
 export const Dialog = D.Root
 export const DialogTrigger = D.Trigger
-export const DialogClose = D.Close
 
 /** Sheet-style dialog. Origin awareness: the panel grows out of the button that opened it. */
 export function DialogContent({ children, className, title, description }: {

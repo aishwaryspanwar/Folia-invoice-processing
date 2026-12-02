@@ -35,6 +35,19 @@ def test_health_and_reference_data(session):
         assert len(c.get("/api/demo/invoices").json()) == 9
 
 
+def test_garbage_pdf_is_described_plainly(session):
+    with TestClient(app) as cl:
+        rid = cl.post("/api/runs", files={"file": ("bad.pdf", b"%PDF-1.4 garbage", "application/pdf")}).json()["run_id"]
+        for _ in range(400):
+            d = cl.get(f"/api/runs/{rid}").json()
+            if d["run"]["status"] == "completed":
+                break
+            time.sleep(0.05)
+        assert d["run"]["decision"] == "NEEDS_REVIEW"
+        assert d["stages"]["ingest"]["detail"].startswith("Could not open this as a PDF")
+        assert "page(s)" not in d["stages"]["ingest"]["detail"]
+
+
 def test_upload_rejects_non_pdf(session):
     with TestClient(app) as c:
         r = c.post("/api/runs", files={"file": ("x.txt", b"hello", "text/plain")})
@@ -60,6 +73,8 @@ def test_unknown_pdf_without_extractors_degrades_to_review(session):
         assert d["run"]["decision"] == "NEEDS_REVIEW"
         assert [r["code"] for r in d["rules"]] == ["R00"]
         assert d["stages"]["extract"]["status"] == "stage_failed"
+        assert d["stages"]["extract"]["detail"].startswith("Couldn't read this file")  # plain words, no raw errors
+        assert "GEMINI_API_KEY" not in d["stages"]["extract"]["detail"]
         assert d["stages"]["verify"]["status"] == "stage_skipped"
         assert any(x["invoice_id"] == d["invoice"]["id"] for x in cl.get("/api/review/queue").json())
 
