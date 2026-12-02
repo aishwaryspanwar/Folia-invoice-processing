@@ -11,7 +11,7 @@ from sqlmodel import Session
 from ...config import settings
 from ...models import ExtractionCache
 from ...schemas import ExtractedInvoice
-from .base import Extractor
+from .base import Extractor, ExtractorBusy
 from .claude import ClaudeExtractor
 from .fixture import FixtureExtractor, load_fixture
 from .gemini import GeminiExtractor
@@ -39,7 +39,8 @@ def active_extractor_label() -> str:
 
 
 def extract_with_cache(session: Session, path: Path, file_hash: str) -> dict[str, Any]:
-    """Returns {extraction, extractor, cache, attempts}. extraction is None if all fail."""
+    """Returns {extraction, extractor, cache, attempts, busy}. extraction is None if all fail; busy is True when
+    every live extractor that was tried failed only for temporary reasons (so retrying later should work)."""
     attempts: list[dict[str, Any]] = []
     cached = session.get(ExtractionCache, file_hash)
     if cached:
@@ -69,8 +70,11 @@ def extract_with_cache(session: Session, path: Path, file_hash: str) -> dict[str
         except Exception as exc:  # fall through to the next extractor
             log.warning("extractor %s failed: %s", name, exc)
             attempts.append({"extractor": name, "ok": False, "error": str(exc)[:300],
+                             "busy": isinstance(exc, ExtractorBusy),
                              "ms": int((time.perf_counter() - t0) * 1000)})
-    return {"extraction": None, "extractor": None, "cache": "miss", "attempts": attempts}
+    tried = [a for a in attempts if a["extractor"] != "fixture" and a.get("error") != "not configured"]
+    busy = bool(tried) and all(a.get("busy") for a in tried)
+    return {"extraction": None, "extractor": None, "cache": "miss", "attempts": attempts, "busy": busy}
 
 
 def _store(session: Session, file_hash: str, extractor: str, x: ExtractedInvoice) -> None:

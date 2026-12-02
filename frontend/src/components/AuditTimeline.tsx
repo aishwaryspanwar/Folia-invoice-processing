@@ -12,6 +12,7 @@ const STATUS_STYLE: Record<string, string> = {
   stage_skipped: 'text-ink-500',
   run_completed: 'text-accent',
   review: 'text-note',
+  superseded: 'text-ink-400',
 }
 
 export function AuditTimeline({ events }: { events: RunEvent[] }) {

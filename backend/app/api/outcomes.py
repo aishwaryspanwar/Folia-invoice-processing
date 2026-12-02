@@ -47,7 +47,10 @@ def documents(session: Session) -> list[Document]:
     docs: dict[str, Document] = {}
     for r in runs:
         assert r.id is not None
-        outcome = run_outcome(r, invoices.get(r.invoice_id) if r.invoice_id else None)
+        inv = invoices.get(r.invoice_id) if r.invoice_id else None
+        if inv is not None and inv.status == "superseded":
+            continue  # a failed reading that a retry replaced: the retry's run speaks for the document
+        outcome = run_outcome(r, inv)
         key = r.file_hash or f"run:{r.id}"
         doc = docs.get(key)
         if doc is None:

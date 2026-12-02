@@ -24,6 +24,14 @@ NEXT_ACTIONS: dict[str, str] = {
     "R16": "Confirm the currency and exchange-rate terms with procurement.",
     "R99": "Re-run the invoice; if it fails again, process it manually.",
 }
+BUSY_ACTION = ("Use \"Try reading again\" on the run page in a minute; the AI service was only busy. "
+               "If it keeps failing, key the invoice in manually.")
+
+
+def _action_for(issue: RuleResult, default: str) -> str:
+    if issue.code == "R00" and issue.evidence.get("busy"):
+        return BUSY_ACTION
+    return NEXT_ACTIONS.get(issue.code, default)
 
 
 def top_severity(results: list[RuleResult]) -> Severity:
@@ -56,10 +64,10 @@ def next_action(decision: Decision, results: list[RuleResult], total: object, ve
                 due_date: str | None) -> str:
     issues = ranked_issues(results)
     if decision in (Decision.REJECTED, Decision.NEEDS_REVIEW) and issues:
-        return NEXT_ACTIONS.get(issues[0].code, "Review the flagged issues.")
+        return _action_for(issues[0], "Review the flagged issues.")
     amt = fmt_inr(total) if total is not None else "the invoice amount"  # type: ignore[arg-type]
     when = f" by {due_date}" if due_date else ""
     pay = f"Schedule payment of {amt} to {vendor_name or 'the vendor'}{when}, to the bank account on the vendor master."
     if decision == Decision.APPROVED_WITH_NOTE and issues:
-        return pay + " Also: " + NEXT_ACTIONS.get(issues[0].code, "note the flagged item.")
+        return pay + " Also: " + _action_for(issues[0], "note the flagged item.")
     return pay

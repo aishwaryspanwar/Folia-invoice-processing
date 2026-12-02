@@ -45,6 +45,8 @@ The database seeds itself on first start: 8 vendors, 13 POs and 3 historical inv
 
 **Optional live extraction.** Copy `.env.example` to `.env` and set `GEMINI_API_KEY`. `ANTHROPIC_API_KEY` is an optional fallback. New uploads then go through Gemini. The demo PDFs still read their committed fixtures first, so the live demo never depends on an API call. Set `USE_FIXTURE_CACHE=false` to force live extraction for them too.
 
+**When Gemini is busy.** Free-tier Flash models are often briefly overloaded (429/503) or slow (504). Each model in `GEMINI_MODELS` gets a turn, in order: the first gets one retry. The waits between attempts are about 2 s, then 5 s, with a little jitter. Each call times out after `LLM_TIMEOUT_S` (default 20 s), and all attempts together stop at about 45 s. If every attempt was only "busy", the run says so ("the AI reading service was temporarily busy", not "unreadable") and goes to review. The run page then offers **Try reading again**. That re-reads the stored file, and when the new reading finishes it replaces the old item in the review queue. To change models on a deployed service, set `GEMINI_MODELS` (for example `gemini-3.8-flash,gemini-3.6-flash`) in the host's environment settings; no code change is needed.
+
 **UI dev mode (hot reload):** run uvicorn as above, then `cd frontend && npm run dev` and open http://localhost:5173. Vite proxies `/api` to port 8000.
 
 **Useful scripts** (run from `backend/`):

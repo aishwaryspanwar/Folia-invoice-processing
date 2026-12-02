@@ -25,7 +25,8 @@ ALLOWED = {
 
 PAST = {"approve": "approved", "reject": "rejected", "override": "overridden"}
 STATUS_WORDS = {"needs_review": "waiting for review", "approved": "already approved",
-                "approved_with_note": "already approved with a note", "rejected": "already rejected"}
+                "approved_with_note": "already approved with a note", "rejected": "already rejected",
+                "superseded": "replaced by a newer reading of the same file"}
 
 REASON_MIN, REASON_MAX = 5, 1000
 

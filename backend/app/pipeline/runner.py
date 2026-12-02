@@ -77,6 +77,18 @@ class Emitter:
             self.s.commit()
 
 
+def _supersede(s: Session, old_run_id: int, new_run_id: int) -> None:
+    """A re-read replaces the failed run's item in the review queue (caller commits). Only an item still
+    waiting counts: if someone already decided it by hand, their decision stands."""
+    old = s.exec(select(Invoice).where(Invoice.run_id == old_run_id)).first()
+    if old is None or old.status != "needs_review":
+        return
+    old.status = "superseded"
+    s.add(old)
+    Emitter(s, old_run_id).emit("review", "superseded", f"Replaced by a new reading of the same file (run #{new_run_id})",
+                                {"new_run_id": new_run_id}, commit=False)
+
+
 def run_pipeline(run_id: int, delay_ms: int | None = None) -> str | None:
     with LEDGER_LOCK:
         return _run(run_id, delay_ms)
@@ -162,13 +174,18 @@ def _run(run_id: int, delay_ms: int | None) -> str | None:
             if x is None:
                 ctx.extraction_ok = False
                 ctx.extraction_error = "all extractors failed"
+                ctx.extraction_busy = res["busy"]
                 broken["flag"] = True
                 live = [a for a in res["attempts"] if a["extractor"] != "fixture"]
-                why = ("the AI reader could not pull invoice fields out of it" if live
-                       else "no AI reader is set up for new uploads, and there is no saved reading of this file")
                 # plain-language summary up front; the raw provider errors stay in the payload for engineers
-                ev.emit("extract", "stage_failed", f"Couldn't read this file: {why}. A person needs to look at it.",
-                        {"attempts": res["attempts"]})
+                if res["busy"]:
+                    detail = ("The AI reading service was temporarily busy, so this invoice wasn't read. "
+                              "Nothing is wrong with the file; try reading it again in a minute.")
+                else:
+                    why = ("the AI reader could not pull invoice fields out of it" if live
+                           else "no AI reader is set up for new uploads, and there is no saved reading of this file")
+                    detail = f"Couldn't read this file: {why}. A person needs to look at it."
+                ev.emit("extract", "stage_failed", detail, {"attempts": res["attempts"], "busy": res["busy"]})
                 return None
             st["extraction"] = x
             src = {"hit": "from cache", "fixture": "saved reading", "miss": "live call"}[res["cache"]]
@@ -251,7 +268,7 @@ def _run(run_id: int, delay_ms: int | None) -> str | None:
         def do_dupes() -> tuple[str, dict[str, Any]]:
             vendor = st["vendor"].get("vendor")
             d = check_duplicates(s, st["inv"], vendor["id"] if vendor else None, st["ingest"]["file_hash"], policy,
-                                 exclude_run_id=run_id)
+                                 exclude_run_ids={run_id} | ({run.retry_of} if run.retry_of else set()))
             st["dup"] = d
             ctx.dup = d
             return ((f"DUPLICATE (tier {d['tier']}): " if d["is_duplicate"] else "No duplicate: ") + d["detail"], d)
@@ -310,7 +327,9 @@ def _run(run_id: int, delay_ms: int | None) -> str | None:
             run.next_action = action
             run.invoice_id = invoice.id
             s.add(run)
-            s.commit()  # invoice + rule results + PO balance + run in one transaction
+            if run.retry_of:
+                _supersede(s, run.retry_of, run_id)
+            s.commit()  # invoice + rule results + PO balance + run (+ the retried item leaving the queue) at once
             st["decision"] = decision
             return (f"{decision.value.replace('_', ' ')} — {summary}",
                     {"decision": decision.value, "summary": summary, "summary_source": summary_source,

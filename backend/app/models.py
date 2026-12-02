@@ -94,6 +94,7 @@ class Run(SQLModel, table=True):
     invoice_no: str | None = None
     total: str | None = None
     invoice_id: int | None = None
+    retry_of: int | None = Field(default=None, index=True)  # the failed run this one re-reads ("Try reading again")
     started_at: datetime = Field(default_factory=utcnow)
     finished_at: datetime | None = None
     duration_ms: int | None = None

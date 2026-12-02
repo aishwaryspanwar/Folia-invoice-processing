@@ -40,6 +40,7 @@ export const api = {
     return req<{ run_id: number }>('/api/runs', { method: 'POST', body: fd })
   },
   runDemo: (id: string) => post<{ run_id: number }>(`/api/runs/demo/${id}`),
+  retryRun: (id: number) => post<{ run_id: number }>(`/api/runs/${id}/retry`),
   runs: (params: Record<string, string | number | undefined> = {}) => {
     const qs = new URLSearchParams()
     Object.entries(params).forEach(([k, v]) => v !== undefined && v !== '' && qs.set(k, String(v)))

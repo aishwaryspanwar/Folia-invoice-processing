@@ -63,6 +63,7 @@ export const STATUS_LABEL: Record<string, string> = {
   approved_with_note: 'Approved (note)',
   needs_review: 'Awaiting review',
   rejected: 'Rejected',
+  superseded: 'Replaced by a retry',
   paid: 'Paid',
   pending: 'Pending',
 }

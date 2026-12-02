@@ -27,6 +27,11 @@ class ExtractionError(Exception):
     pass
 
 
+class ExtractorBusy(ExtractionError):
+    """Every attempt hit a temporary condition (overload, rate limit, timeout). The file may be perfectly
+    readable; trying again later is the right move."""
+
+
 class Extractor(Protocol):
     name: str
 

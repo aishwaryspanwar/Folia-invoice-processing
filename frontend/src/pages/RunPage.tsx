@@ -123,7 +123,7 @@ export function RunPage() {
             <p className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[12.5px] text-ink-400">
               <span>Run #{runId}</span>
               {run?.invoice_no && <span className="inline-flex items-center gap-1"><FileText className="size-3" />{run.invoice_no}</span>}
-              {run?.extractor_used && <span className="inline-flex items-center gap-1"><Cpu className="size-3" />{run.extractor_used === 'fixture' ? 'saved reading' : run.extractor_used === 'none' ? 'could not be read' : `read by ${run.extractor_used}`}</span>}
+              {run?.extractor_used && <span className="inline-flex items-center gap-1"><Cpu className="size-3" />{run.extractor_used === 'fixture' ? 'saved reading' : run.extractor_used === 'none' ? (detail?.stages.extract?.payload?.busy ? 'not read yet (AI service busy)' : 'could not be read') : `read by ${run.extractor_used}`}</span>}
               {run?.duration_ms != null && <span className="inline-flex items-center gap-1"><Clock className="size-3" />{ms(run.duration_ms)}</span>}
             </p>
           </div>

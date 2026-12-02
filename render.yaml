@@ -13,6 +13,11 @@ services:
         value: gemini
       - key: GEMINI_MODEL
         value: gemini-3.8-flash
+      # models tried in order when the first is busy; change here or in the dashboard, no code change needed
+      - key: GEMINI_MODELS
+        value: gemini-3.8-flash,gemini-3.6-flash
+      - key: LLM_TIMEOUT_S
+        value: "20"
       - key: GEMINI_API_KEY
         sync: false
       - key: ANTHROPIC_API_KEY

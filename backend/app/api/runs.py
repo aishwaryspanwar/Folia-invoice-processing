@@ -23,6 +23,7 @@ from .outcomes import documents
 router = APIRouter(prefix="/api/runs", tags=["runs"])
 
 _TASKS: set[asyncio.Task[Any]] = set()
+_RETRY_LOCK = asyncio.Lock()  # two clicks on "Try reading again" must not start two re-reads
 MAX_UPLOAD_BYTES = 15 * 1024 * 1024
 
 
@@ -36,8 +37,10 @@ def launch(run_id: int) -> None:
     keep_task(asyncio.create_task(asyncio.to_thread(run_pipeline, run_id)))
 
 
-def create_run(session: Session, file_name: str, file_path: Path, source: str, scenario_id: str | None = None) -> Run:
-    run = Run(file_name=file_name, file_path=str(file_path), source=source, scenario_id=scenario_id)
+def create_run(session: Session, file_name: str, file_path: Path, source: str, scenario_id: str | None = None,
+               retry_of: int | None = None) -> Run:
+    run = Run(file_name=file_name, file_path=str(file_path), source=source, scenario_id=scenario_id,
+              retry_of=retry_of)
     session.add(run)
     session.commit()
     session.refresh(run)
@@ -52,6 +55,7 @@ def run_row(r: Run) -> dict[str, Any]:
         "total": r.total, "summary": r.summary, "next_action": r.next_action, "invoice_id": r.invoice_id,
         "started_at": r.started_at.isoformat() if r.started_at else None,
         "finished_at": r.finished_at.isoformat() if r.finished_at else None, "duration_ms": r.duration_ms,
+        "retry_of": r.retry_of,
     }
 
 
@@ -168,7 +172,45 @@ def run_detail(run_id: int, session: Session = Depends(get_session)) -> dict[str
                      "previous_status": r.previous_status, "new_status": r.new_status} for r in reviews],
         # content-addressed: a different file can never be served from a cached URL
         "file_url": f"/api/runs/{run_id}/file?v={(run.file_hash or '')[:16]}",
+        "can_retry": retry_blocker(session, run) is None,
     }
+
+
+def retry_blocker(session: Session, run: Run) -> str | None:
+    """Why this run can't be re-read now, or None if "Try reading again" is allowed."""
+    if run.status != "completed":
+        return "This run is still being processed"
+    failed = session.exec(select(RunEvent).where(RunEvent.run_id == run.id, RunEvent.stage == "extract",
+                                                 RunEvent.status == "stage_failed")).first()
+    if failed is None:
+        return "Only a run whose reading failed can be read again"
+    inv = session.get(Invoice, run.invoice_id) if run.invoice_id else None
+    if inv is None or inv.status != "needs_review":
+        return "This invoice was already dealt with, so it can't be read again"
+    pending = session.exec(select(Run).where(Run.retry_of == run.id,
+                                             col(Run.status).in_(["queued", "running"]))).first()
+    if pending is not None:
+        return f"A new reading is already in progress (run #{pending.id})"
+    if not Path(run.file_path).exists():
+        return "The stored file is no longer available; please upload it again"
+    return None
+
+
+@router.post("/{run_id}/retry")
+async def retry(run_id: int, session: Session = Depends(get_session)) -> dict[str, Any]:
+    """Re-read a run whose extraction failed (typically the AI service was busy). The new run replaces the old
+    item in the review queue when it completes."""
+    async with _RETRY_LOCK:
+        run = session.get(Run, run_id)
+        if run is None:
+            raise HTTPException(404, "Run not found")
+        blocker = retry_blocker(session, run)
+        if blocker:
+            raise HTTPException(409, blocker)
+        new = create_run(session, run.file_name, Path(run.file_path), run.source, run.scenario_id, retry_of=run_id)
+    assert new.id is not None
+    launch(new.id)
+    return {"run_id": new.id}
 
 
 @router.get("/{run_id}/file")

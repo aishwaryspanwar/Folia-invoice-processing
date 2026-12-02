@@ -56,7 +56,13 @@ export function StagePayload({ stage, payload }: { stage: StageKey; payload: Rec
     case 'extract': {
       if (!payload.extraction) {
         // nothing could read the file: say so instead of a table of empty fields
-        return <p className="text-[12.5px] text-ink-400">No fields were extracted, so there is nothing to verify. A person needs to key this invoice in or ask the vendor for a clean PDF.</p>
+        return (
+          <p className="text-[12.5px] text-ink-400">
+            {payload.busy
+              ? 'No fields were extracted because the AI reading service was busy. The file itself is fine: use "Try reading again".'
+              : 'No fields were extracted, so there is nothing to verify. A person needs to key this invoice in or ask the vendor for a clean PDF.'}
+          </p>
+        )
       }
       const x = payload.extraction
       return (

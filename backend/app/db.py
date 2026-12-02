@@ -24,8 +24,25 @@ def _sqlite_pragmas(dbapi_conn, _record) -> None:  # type: ignore[no-untyped-def
 def init_db() -> None:
     from . import models  # noqa: F401  (register tables)
 
+    _add_missing_columns()  # first: the rebuild below copies every current column
     _upgrade_autoincrement(("run", "invoice"))
     SQLModel.metadata.create_all(engine)
+
+
+def _add_missing_columns() -> None:
+    """Databases created before a nullable column was added to a model: add it in place (rows keep NULL)."""
+    with engine.begin() as conn:
+        for name, table in SQLModel.metadata.tables.items():
+            have = {r[1] for r in conn.exec_driver_sql(f'PRAGMA table_info("{name}")').all()}
+            if not have:
+                continue  # table doesn't exist yet; create_all makes it whole
+            for col in table.columns:
+                if col.name not in have and col.nullable and not col.primary_key:
+                    ddl = col.type.compile(dialect=engine.dialect)
+                    conn.exec_driver_sql(f'ALTER TABLE "{name}" ADD COLUMN "{col.name}" {ddl}')
+                    for idx in table.indexes:
+                        if [c.name for c in idx.columns] == [col.name]:
+                            idx.create(conn, checkfirst=True)
 
 
 def _upgrade_autoincrement(tables: tuple[str, ...]) -> None:

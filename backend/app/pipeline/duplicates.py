@@ -13,7 +13,7 @@ from typing import Any
 
 from rapidfuzz import fuzz
 from rapidfuzz.utils import default_process
-from sqlmodel import Session, select
+from sqlmodel import Session, col, select
 
 from ..models import Invoice
 from ..money import from_str
@@ -43,10 +43,12 @@ def _date_score(a: date | None, b: date | None, window: int) -> float:
 
 def check_duplicates(
     session: Session, inv: NormInvoice, vendor_id: int | None, file_hash: str, policy: Policy,
-    exclude_run_id: int | None = None,
+    exclude_run_ids: set[int] | None = None,
 ) -> dict[str, Any]:
-    rows = list(session.exec(select(Invoice).where(Invoice.status != "rejected")).all())
-    rows = [r for r in rows if r.run_id is None or r.run_id != exclude_run_id]
+    # rejected invoices were never paid, and a superseded one was replaced by a re-read of the same file
+    rows = list(session.exec(select(Invoice).where(col(Invoice.status).not_in(["rejected", "superseded"]))).all())
+    skip = exclude_run_ids or set()
+    rows = [r for r in rows if r.run_id is None or r.run_id not in skip]
 
     def view(r: Invoice) -> dict[str, Any]:
         return {"invoice_id": r.id, "invoice_no": r.invoice_no, "invoice_date": r.invoice_date.isoformat()

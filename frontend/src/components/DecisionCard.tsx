@@ -1,8 +1,12 @@
 import { useGSAP } from '@gsap/react'
 import gsap from 'gsap'
-import { ArrowRight, ChevronDown, ShieldAlert, UserCheck } from 'lucide-react'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { ArrowRight, ChevronDown, Link2, Loader2, RotateCw, ShieldAlert, UserCheck } from 'lucide-react'
+import { Link, useNavigate } from 'react-router-dom'
+import { toast } from 'sonner'
 import { useMemo, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
+import { api } from '@/lib/api'
 import { DECISION_META, inr, SEVERITY_META, STATUS_LABEL, timeAgo } from '@/lib/format'
 import type { Decision, RuleResult, RunDetail, Severity } from '@/lib/types'
 import { burst, DUR, EASE, shake } from '@/lib/motion'
@@ -11,6 +15,34 @@ import { DecisionBadge, SeverityPill, TrustMeter } from './DecisionBadge'
 import { ReviewDialog } from './ReviewDialog'
 
 gsap.registerPlugin(useGSAP)
+
+/** The reading failed (usually the AI service was busy): offer to read the same file again. The new run
+    replaces this one's item in the review queue once it finishes. */
+function RetryReading({ detail }: { detail: RunDetail }) {
+  const nav = useNavigate()
+  const qc = useQueryClient()
+  const busy = !!detail.stages.extract?.payload?.busy
+  const m = useMutation({
+    mutationFn: () => api.retryRun(detail.run.id),
+    onSuccess: ({ run_id }) => {
+      for (const key of [['queue'], ['stats'], ['runs'], ['run', detail.run.id]]) qc.invalidateQueries({ queryKey: key })
+      nav(`/runs/${run_id}`)
+    },
+    onError: (e: Error) => toast.error('Could not start a new reading', { description: e.message }),
+  })
+  return (
+    <div data-reveal className="mt-4 rounded-[20px] bg-white/[0.04] p-4 ring-1 ring-white/[0.08]">
+      <p className="text-[13px] leading-relaxed text-ink-200">
+        {busy
+          ? 'The AI reading service was busy when this invoice arrived. Nothing is wrong with the file, so reading it again usually works.'
+          : 'This file could not be read automatically. You can try once more before keying it in by hand.'}
+      </p>
+      <Button variant="primary" className="mt-3 h-12 w-full" onClick={() => m.mutate()} disabled={m.isPending}>
+        {m.isPending ? <Loader2 className="animate-spin" /> : <RotateCw />} {m.isPending ? 'Starting…' : 'Try reading again'}
+      </Button>
+    </div>
+  )
+}
 
 /** Von Restorff: the one reason that drove the decision is visually distinct from the rest. */
 function RuleItem({ r, lead }: { r: RuleResult; lead?: boolean }) {
@@ -130,6 +162,14 @@ export function DecisionCard({ detail, pendingLabel }: { detail: RunDetail | und
           <p className="label mb-1 flex items-center gap-1.5 text-accent-soft"><ArrowRight className="size-3" /> Next action</p>
           <p className="text-[13px] leading-relaxed text-ink-100">{detail!.run.next_action}</p>
         </div>
+
+        {detail!.run.retry_of && (
+          <p data-reveal className="mt-3 flex items-center gap-1.5 text-[12px] text-ink-500">
+            <Link2 className="size-3.5" /> A new reading of <Link to={`/runs/${detail!.run.retry_of}`} className="text-accent-soft hover:text-white">run #{detail!.run.retry_of}</Link>, whose reading failed.
+          </p>
+        )}
+
+        {detail!.can_retry && <RetryReading detail={detail!} />}
 
         {/* Hick's law: two clear choices; the rare override is demoted to a quiet link.
             Fitts's law: the two choices are large, full-width targets right under the reason. */}

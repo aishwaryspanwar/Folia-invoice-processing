@@ -43,13 +43,19 @@ class Settings:
         self.gemini_api_key = os.getenv("GEMINI_API_KEY") or os.getenv("GOOGLE_API_KEY") or ""
         self.gemini_model = _env("GEMINI_MODEL", "gemini-3.8-flash")
         self.gemini_fallback_model = _env("GEMINI_FALLBACK_MODEL", "gemini-3.6-flash")
+        # GEMINI_MODELS="a,b,c" tries those models in order (switchable from the host's env settings);
+        # unset, it is GEMINI_MODEL then GEMINI_FALLBACK_MODEL, as before.
+        listed = [m.strip() for m in _env("GEMINI_MODELS", "").split(",") if m.strip()]
+        self.gemini_models: list[str] = list(dict.fromkeys(
+            listed or [m for m in (self.gemini_model, self.gemini_fallback_model) if m]))
         self.anthropic_api_key = _env("ANTHROPIC_API_KEY", "")
         self.claude_model = _env("CLAUDE_MODEL", "claude-sonnet-5-5")
         # Committed ground-truth fixtures are consulted before any live call (demo stability).
         self.use_fixture_cache = _bool("USE_FIXTURE_CACHE", True)
         # Optional LLM rephrasing of rule results. Template summary is always the fallback.
         self.llm_summary = _bool("LLM_SUMMARY", False)
-        self.llm_timeout_s = float(_env("LLM_TIMEOUT_S", "60"))
+        # per call; a busy model fails fast so the retries and the fallback get a turn
+        self.llm_timeout_s = float(_env("LLM_TIMEOUT_S", "20"))
 
         as_of = _env("AS_OF_DATE", "").strip()
         self.as_of_date: date | None = date.fromisoformat(as_of) if as_of else None

@@ -25,6 +25,7 @@ class RuleContext:
     doc_kind: str = "digital"
     extraction_ok: bool = True
     extraction_error: str | None = None
+    extraction_busy: bool = False  # failed only because the AI service was temporarily busy
     verification: dict[str, Any] = field(default_factory=dict)
     inv: NormInvoice | None = None
     vendor_res: dict[str, Any] = field(default_factory=dict)
@@ -51,6 +52,10 @@ def _m(v: str | Decimal | None) -> str:
 
 # ---------------------------------------------------------------------------------------------
 def r00_extraction(c: RuleContext) -> RuleResult:
+    if not c.extraction_ok and c.extraction_busy:
+        return _r("R00", H, "AI reading service busy",
+                  "The AI service that reads invoices was temporarily busy, so this invoice hasn't been read yet. "
+                  "Nothing is wrong with the file: use \"Try reading again\" in a minute.", busy=True)
     if not c.extraction_ok:
         return _r("R00", H, "Extraction failed",
                   "We could not read this invoice automatically"

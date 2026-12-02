@@ -6,7 +6,7 @@ export type StageKey =
 
 export type EventStatus =
   | 'run_started' | 'stage_started' | 'stage_completed' | 'stage_failed'
-  | 'stage_skipped' | 'run_completed' | 'review'
+  | 'stage_skipped' | 'run_completed' | 'review' | 'superseded'
 
 /* eslint-disable @typescript-eslint/no-explicit-any -- stage payloads and rule evidence are free-form JSON whose shape differs per stage; they are read field by field where shown */
 export interface RunEvent {
@@ -37,6 +37,8 @@ export interface RunRow {
   started_at: string
   finished_at: string | null
   duration_ms: number | null
+  /** the failed run this one re-read ("Try reading again") */
+  retry_of: number | null
   invoice_status?: string | null
 }
 
@@ -68,6 +70,8 @@ export interface RunDetail {
   } | null
   reviews: { action: string; reason: string; reviewer: string; ts: string; previous_status: string; new_status: string }[]
   file_url: string
+  /** extraction failed and the item still waits for review, so the file can be read again */
+  can_retry: boolean
 }
 
 export interface Scenario {
