@@ -21,12 +21,12 @@ function ExtractorPill() {
   const live = data && data.extractor !== 'fixture' && data.extractor !== 'none'
   return (
     <div
-      className="hidden items-center gap-2 rounded-full bg-ink-850 px-4 py-2 text-[12.5px] text-ink-300 ring-1 ring-white/[0.06] xl:flex"
+      className="hidden items-center gap-2 rounded-full bg-forest px-4 py-2 text-[12.5px] text-white/75 xl:flex"
       title={data ? `New uploads are read by ${live ? `${data.extractor} (${data.gemini_model})` : 'no live extractor — set GEMINI_API_KEY'}. The 9 demo invoices use saved readings so the demo never depends on a live API call.` : ''}
     >
-      <span className={cn('size-1.5 rounded-full', !data ? 'bg-ink-500' : live ? 'bg-ok' : 'bg-note')} />
+      <span className={cn('size-1.5 rounded-full', !data ? 'bg-white/40' : live ? 'bg-lime' : 'bg-amber-300')} />
       Uploads <span className="font-medium text-white">{data ? (live ? data.extractor : 'offline') : '…'}</span>
-      <span className="text-ink-600">·</span> Demos <span className="font-medium text-white">saved</span>
+      <span className="text-white/35">·</span> Demos <span className="font-medium text-white">saved</span>
     </div>
   )
 }
@@ -35,7 +35,7 @@ function QueueCount() {
   const { data } = useQuery({ queryKey: ['queue'], queryFn: api.queue, refetchInterval: 15_000 })
   if (!data?.length) return null
   return (
-    <span className="absolute -right-0.5 -top-0.5 grid min-w-4 place-items-center rounded-full bg-review px-1 text-[10px] font-semibold leading-4 text-black tnum">
+    <span className="absolute -right-0.5 -top-0.5 grid min-w-4 place-items-center rounded-full bg-review px-1 text-[10px] font-semibold leading-4 text-white tnum">
       {data.length}
     </span>
   )
@@ -70,18 +70,18 @@ export function Layout() {
   }, { dependencies: [loc.pathname.split('/')[1]] })
 
   return (
-    <div className="min-h-screen">
-      <header className="sticky top-0 z-40 border-b border-white/[0.04] bg-black/80 py-3.5 backdrop-blur-xl">
-        <div className="mx-auto flex max-w-[1520px] items-center gap-4 px-6">
-          <NavLink to="/" className="flex shrink-0 items-center gap-2.5 xl:min-w-[170px]">
-            <span className="grid size-9 place-items-center rounded-[12px] btn-glow">
-              <Leaf className="size-[18px] text-white" strokeWidth={2} />
+    <div className="min-h-screen overflow-x-clip">
+      {/* forest band with the lime nav bar inside it; on Process the hero continues the band */}
+      <header className="forest-surface sticky top-0 z-40 px-4 py-3 sm:px-6">
+        <div className="mx-auto flex max-w-[1200px] items-center gap-3 rounded-[18px] bg-lime py-2 pl-3 pr-2 shadow-[0_1px_0_0_rgb(255_255_255/0.5)_inset,0_-2px_0_0_#8fd270_inset] sm:gap-4">
+          <NavLink to="/" className="flex shrink-0 items-center gap-2 text-forest xl:min-w-[150px]">
+            <span className="grid size-8 place-items-center rounded-[10px] bg-forest">
+              <Leaf className="size-[17px] text-lime" strokeWidth={2} />
             </span>
-            <span className="text-[18px] font-medium tracking-tight">Folia</span>
+            <span className="font-display text-[18px] font-semibold tracking-tight">Folia</span>
           </NavLink>
 
-          {/* floating pill dock */}
-          <nav className="mx-auto flex min-w-0 items-center gap-1 rounded-full bg-ink-850/95 p-1.5 ring-1 ring-white/[0.07] backdrop-blur-xl" aria-label="Main">
+          <nav className="mx-auto flex min-w-0 items-center gap-0.5" aria-label="Main">
             {NAV.map(({ to, label, icon: Icon, end }, i) => (
               <NavLink
                 key={to}
@@ -92,8 +92,8 @@ export function Layout() {
                 aria-keyshortcuts={String(i + 1)}
                 className={({ isActive }) =>
                   cn(
-                    'relative flex h-10 shrink-0 items-center gap-2 rounded-full px-3 text-[13.5px] lg:px-4 font-medium transition-all duration-200',
-                    isActive ? 'btn-glow text-white' : 'text-ink-400 hover:bg-white/[0.06] hover:text-white',
+                    'relative flex h-9 shrink-0 items-center gap-2 rounded-full px-3 text-[13.5px] font-medium transition-all duration-200 lg:px-3.5',
+                    isActive ? 'chip-active' : 'text-forest/80 hover:bg-forest/10 hover:text-forest',
                   )
                 }
               >
@@ -104,33 +104,53 @@ export function Layout() {
             ))}
           </nav>
 
-          <div className="hidden min-w-[170px] justify-end xl:flex">
+          <div className="hidden min-w-[150px] justify-end xl:flex">
             <ExtractorPill />
           </div>
         </div>
       </header>
-      <main ref={main} className="mx-auto max-w-[1520px] px-6 pb-16 pt-8">
+      <main ref={main} className="mx-auto max-w-[1440px] px-4 pb-20 pt-10 sm:px-6 lg:px-10">
         <Outlet />
       </main>
+      <footer className="forest-surface on-forest px-4 py-12 sm:px-6 lg:px-10">
+        <div className="mx-auto flex max-w-[1440px] flex-wrap items-start justify-between gap-8">
+          <div className="max-w-sm">
+            <div className="flex items-center gap-2">
+              <span className="grid size-8 place-items-center rounded-[10px] bg-lime"><Leaf className="size-[17px] text-forest" strokeWidth={2} /></span>
+              <span className="font-display text-[18px] font-semibold tracking-tight">Folia</span>
+            </div>
+            <p className="mt-4 text-[14px] leading-relaxed text-white/65">
+              Invoice processing from PDF to decision. AI reads, verification checks, rules decide, and people handle anything uncertain.
+            </p>
+          </div>
+          <nav aria-label="Footer" className="grid grid-cols-2 gap-x-12 gap-y-2.5 text-[14px] sm:grid-cols-3">
+            {NAV.map(({ to, label }) => (
+              <NavLink key={to} to={to} end={to === '/'} className="text-white/70 hover:text-lime">{label}</NavLink>
+            ))}
+          </nav>
+        </div>
+      </footer>
     </div>
   )
 }
 
-/** Two-tone title in the reference's style: first part white, second part soft grey, light weight. */
-export function PageHeader({ title, muted, subtitle, actions }: {
+/** Dark pill eyebrow, then a headline whose last words are the serif-italic accent. */
+export function PageHeader({ eyebrow, title, muted, subtitle, actions }: {
+  eyebrow?: string
   title: string
   muted?: string
   subtitle?: React.ReactNode
   actions?: React.ReactNode
 }) {
   return (
-    <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
+    <div className="mb-10 flex flex-wrap items-end justify-between gap-4">
       <div>
-        <h1 className="text-[44px] font-light leading-[1.05] tracking-tight">
+        {eyebrow && <span className="eyebrow mb-4">{eyebrow}</span>}
+        <h1 className="text-[40px] font-medium leading-[1.02] sm:text-[52px] lg:text-[60px]">
           {title}
-          {muted && <span className="text-ink-500"> {muted}</span>}
+          {muted && <span className="font-serif font-normal italic tracking-normal text-pine-deep"> {muted}</span>}
         </h1>
-        {subtitle && <p className="mt-3 max-w-2xl text-[15px] leading-relaxed text-ink-400">{subtitle}</p>}
+        {subtitle && <p className="mt-4 max-w-2xl text-[16px] leading-relaxed text-ink-400">{subtitle}</p>}
       </div>
       {actions && <div className="flex items-center gap-2">{actions}</div>}
     </div>

@@ -31,11 +31,11 @@ export default function PdfPreview({ url, fileName }: { url: string; fileName: s
           Open <ExternalLink className="size-3" />
         </a>
       </div>
-      <div ref={wrap} className="scrollbar-thin relative min-h-0 flex-1 overflow-auto rounded-[20px] bg-black/40 ring-1 ring-white/5">
+      <div ref={wrap} className="scrollbar-thin relative min-h-0 flex-1 overflow-auto rounded-[20px] bg-ink-800 ring-1 ring-ink-700 ring-1 ring-ink-700">
         <Document
           file={url}
           onLoadSuccess={({ numPages }) => setPages(numPages)}
-          loading={<div className="aspect-[1/1.414] w-full animate-pulse rounded-xl bg-white/[0.03]" />}
+          loading={<div className="aspect-[1/1.414] w-full animate-pulse rounded-xl bg-ink-800" />}
           error={<div className="p-6 text-sm text-ink-400">Couldn't render this PDF preview.</div>}
         >
           <Page pageNumber={page} width={width} renderAnnotationLayer={false} renderTextLayer={false} />
@@ -43,9 +43,9 @@ export default function PdfPreview({ url, fileName }: { url: string; fileName: s
       </div>
       {pages > 1 && (
         <div className="mt-2 flex items-center justify-center gap-3 text-xs text-ink-400">
-          <button className="rounded p-1 hover:bg-white/5 disabled:opacity-30" disabled={page <= 1} onClick={() => setPage((p) => p - 1)} aria-label="Previous page"><ChevronLeft className="size-4" /></button>
+          <button className="rounded p-1 hover:bg-ink-800 disabled:opacity-30" disabled={page <= 1} onClick={() => setPage((p) => p - 1)} aria-label="Previous page"><ChevronLeft className="size-4" /></button>
           <span className="tnum">{page} / {pages}</span>
-          <button className="rounded p-1 hover:bg-white/5 disabled:opacity-30" disabled={page >= pages} onClick={() => setPage((p) => p + 1)} aria-label="Next page"><ChevronRight className="size-4" /></button>
+          <button className="rounded p-1 hover:bg-ink-800 disabled:opacity-30" disabled={page >= pages} onClick={() => setPage((p) => p + 1)} aria-label="Next page"><ChevronRight className="size-4" /></button>
         </div>
       )}
     </div>

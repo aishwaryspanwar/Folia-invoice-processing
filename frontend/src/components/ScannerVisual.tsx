@@ -38,7 +38,7 @@ function StaticFallback({ color }: { color: string }) {
 
 export function ScannerVisual({ mode, decisionColor, className }: { mode: ScanMode; decisionColor?: string; className?: string }) {
   const use3d = useMemo(() => !prefersReducedMotion() && hasWebGL(), [])
-  const color = decisionColor ?? '#8538fd'
+  const color = decisionColor ?? '#9fde82'
   const fallback = <StaticFallback color={color} />
   return (
     <div className={cn('relative', className)}>

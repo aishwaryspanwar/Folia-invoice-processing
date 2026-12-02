@@ -8,13 +8,13 @@ export const buttonVariants = cva(
   {
     variants: {
       variant: {
-        primary: 'btn-glow text-white hover:brightness-110',
-        secondary: 'bg-white/[0.07] text-ink-100 hover:bg-white/[0.12]',
-        ghost: 'text-ink-300 hover:text-ink-100 hover:bg-white/[0.06]',
-        light: 'bg-white text-black hover:bg-ink-200',
-        danger: 'bg-bad/15 text-bad hover:bg-bad/25',
-        success: 'bg-ok/15 text-ok hover:bg-ok/25',
-        warn: 'bg-note/12 text-note hover:bg-note/20',
+        primary: 'btn-lime hover:brightness-[1.04]',
+        secondary: 'bg-forest text-white hover:bg-moss',
+        ghost: 'text-ink-300 hover:text-ink-100 hover:bg-ink-800',
+        light: 'bg-white text-forest ring-1 ring-ink-700 hover:bg-ink-800',
+        danger: 'bg-bad/10 text-bad ring-1 ring-bad/20 hover:bg-bad/15',
+        success: 'bg-ok/10 text-ok ring-1 ring-ok/20 hover:bg-ok/15',
+        warn: 'bg-note/10 text-note ring-1 ring-note/20 hover:bg-note/15',
       },
       size: {
         sm: 'h-9 px-4 text-[13px]',

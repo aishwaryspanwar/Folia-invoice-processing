@@ -47,7 +47,7 @@ export function growFromOrigin(el: HTMLElement) {
 /* ---- arcs + secondary action: a burst of sparks thrown on curved paths ---------------------- */
 export function burst(host: HTMLElement, opts: { color?: string; count?: number; spread?: number } = {}) {
   if (prefersReducedMotion()) return
-  const { color = '#a083f5', count = 16, spread = 110 } = opts
+  const { color = '#397b68', count = 16, spread = 110 } = opts
   const r = host.getBoundingClientRect()
   const layer = document.createElement('div')
   Object.assign(layer.style, { position: 'fixed', left: '0', top: '0', width: '0', height: '0', pointerEvents: 'none', zIndex: '60' })
@@ -60,7 +60,7 @@ export function burst(host: HTMLElement, opts: { color?: string; count?: number;
     const size = 4 + Math.random() * 5
     Object.assign(s.style, {
       position: 'absolute', left: `${cx}px`, top: `${cy}px`, width: `${size}px`, height: `${size}px`,
-      borderRadius: i % 3 === 0 ? '2px' : '999px', background: i % 4 === 0 ? '#e3edff' : color,
+      borderRadius: i % 3 === 0 ? '2px' : '999px', background: i % 4 === 0 ? '#b2ed97' : color,
       boxShadow: `0 0 10px ${color}`,
     })
     layer.appendChild(s)

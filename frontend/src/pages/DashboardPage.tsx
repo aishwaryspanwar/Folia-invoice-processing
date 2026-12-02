@@ -27,14 +27,14 @@ function initials(name: string | null) {
 const SEV_LABEL: Record<string, string> = { BLOCK: 'rejected', HOLD: 'held for review', WARN: 'note' }
 
 const SEV_FILL: Record<string, string> = {
-  BLOCK: 'linear-gradient(180deg, #ff6b78, #c9303f)',
-  HOLD: 'linear-gradient(180deg, #fdab6a, #d9701f)',
-  WARN: 'linear-gradient(180deg, #fcd34d, #c9950f)',
+  BLOCK: 'linear-gradient(180deg, #e46670, #c23b47)',
+  HOLD: 'linear-gradient(180deg, #f3a253, #d9741d)',
+  WARN: 'linear-gradient(180deg, #ebc55d, #cf9f22)',
 }
 
 /**
  * Every rule that stopped or flagged an invoice. Bars are coloured by severity and all carry a count.
- * Von Restorff: the single most frequent rule (if there is one) gets the striped violet highlight.
+ * Von Restorff: the single most frequent rule (if there is one) is striped in its own colour, with a dark count chip.
  */
 const MAX_BARS = 12
 
@@ -53,15 +53,15 @@ function RuleBars({ data: all }: { data: Stats['top_rules'] }) {
           return (
             <div key={d.key} className="flex min-w-0 max-w-[110px] flex-1 flex-col items-center gap-2" title={`${d.code} ${d.title} — ${d.count} invoice(s), ${SEV_LABEL[d.severity]}`}>
               <div className="relative flex h-[150px] w-full flex-col items-stretch justify-end">
-                <span className={cn('mb-1.5 self-center rounded-full px-2 py-0.5 text-[11px] font-medium tnum', hi ? 'bg-black ring-1 ring-white/15' : 'text-ink-300')}>{d.count}</span>
+                <span className={cn('mb-1.5 self-center rounded-full px-2 py-0.5 text-[11px] font-medium tnum', hi ? 'bg-forest text-lime' : 'text-ink-300')}>{d.count}</span>
                 <div
                   data-bar
                   className="w-full rounded-[12px]"
                   style={{
                     height: `${Math.max(10, (d.count / max) * 100)}%`,
-                    background: hi ? 'repeating-linear-gradient(135deg, #8538fd 0 7px, #7429f0 7px 14px)' : SEV_FILL[d.severity],
-                    opacity: hi ? 1 : 0.85,
-                    boxShadow: hi ? '0 10px 30px -10px rgb(133 56 253 / 0.7)' : undefined,
+                    background: hi ? `repeating-linear-gradient(135deg, rgb(19 44 36 / 0.18) 0 6px, transparent 6px 12px), ${SEV_FILL[d.severity]}` : SEV_FILL[d.severity],
+                    opacity: hi ? 1 : 0.8,
+                    boxShadow: hi ? '0 10px 24px -12px rgb(19 44 36 / 0.55)' : undefined,
                   }}
                 />
               </div>
@@ -125,20 +125,20 @@ export function DashboardPage() {
   return (
     <div ref={root}>
       <PageHeader
+        eyebrow="Dashboard"
         title="Financial"
         muted="overview"
         subtitle="Every invoice processed, its outcome, and what it was worth."
       />
 
       <div className="grid gap-4 lg:grid-cols-[1.35fr_1fr]">
-        {/* glossy violet hero */}
-        <div data-kpi className="violet-surface relative overflow-hidden p-7">
-          <div className="pointer-events-none absolute -right-20 -top-24 size-72 rounded-full bg-white/20 blur-3xl" />
-          <p className="text-center text-[14px] text-white/75">Value approved automatically</p>
-          <p className="mt-2 text-center text-[52px] font-normal leading-none tracking-tight text-white">
+        {/* forest feature card: the one number that matters most, in lime */}
+        <div data-kpi className="forest-surface forest-card on-forest relative overflow-hidden p-7">
+          <p className="text-center text-[14px] text-white/70">Value approved automatically</p>
+          <p className="mt-3 text-center font-display text-[48px] font-medium leading-none tracking-tight text-lime sm:text-[70px]">
             <CountUp value={Number(stats?.value_auto_approved ?? 0)} format={(n) => inr(n.toFixed(2))} />
           </p>
-          <p className="mt-3 text-center text-[13px] text-white/70">
+          <p className="mt-4 text-center text-[13px] text-white/70">
             {Number(stats?.value_reviewer_approved ?? 0) > 0 && <>{inr(stats?.value_reviewer_approved)} approved by a reviewer · </>}
             {inr(stats?.value_held ?? '0')} on hold · {inr(stats?.value_blocked ?? '0')} stopped
           </p>
@@ -146,10 +146,10 @@ export function DashboardPage() {
             {DECISIONS.map((d) => {
               const Icon = TILE_ICON[d]
               return (
-                <button key={d} onClick={() => setDecision(decision === d ? '' : d)} className={cn('violet-tile flex flex-col items-center gap-1.5 px-2 py-4 transition-colors hover:bg-white/15', decision === d && 'bg-white/20')}>
-                  <Icon className="size-4 text-white" />
-                  <span className="text-[22px] font-normal leading-none text-white tnum"><CountUp value={counts[d]} /></span>
-                  <span className="text-[11.5px] text-white/80">{DECISION_META[d].short}</span>
+                <button key={d} onClick={() => setDecision(decision === d ? '' : d)} className={cn('forest-tile flex flex-col items-center gap-1.5 px-2 py-4 transition-colors hover:bg-white/10', decision === d && 'bg-lime/15 ring-1 ring-lime/60')}>
+                  <Icon className="size-4 text-lime" />
+                  <span className="font-display text-[24px] font-medium leading-none text-white tnum"><CountUp value={counts[d]} /></span>
+                  <span className="text-[12px] text-white/75">{DECISION_META[d].short}</span>
                 </button>
               )
             })}
@@ -159,19 +159,19 @@ export function DashboardPage() {
         {/* spending-overview style card */}
         <div data-kpi className="glass flex flex-col p-7">
           <p className="text-[18px] font-normal">Touchless rate</p>
-          <p className="mt-3 text-[44px] font-light leading-none tracking-tight">
+          <p className="mt-3 font-display text-[56px] font-medium leading-none tracking-tight">
             <CountUp value={stats?.touchless_rate ?? 0} format={(n) => `${n.toFixed(1)}`} /><span className="text-ink-500">%</span>
           </p>
           <p className="mt-1.5 text-[13px] text-ink-500">paid with no human touch</p>
           <SegMeter value={(stats?.touchless_rate ?? 0) / 100} segments={34} height={40} className="mt-5" label="Touchless rate" />
-          <div className="mt-auto grid grid-cols-3 gap-3 border-t border-white/[0.06] pt-5">
+          <div className="mt-auto grid grid-cols-3 gap-3 border-t border-ink-700 pt-5">
             {[
               ['Processed', <CountUp key="p" value={stats?.total_runs ?? 0} />],
               ['Awaiting review', <CountUp key="a" value={stats?.pending_review ?? 0} />],
               ['Avg time', <CountUp key="t" value={stats?.avg_duration_ms ?? 0} format={(n) => ms(Math.round(n))} />],
             ].map(([k, v]) => (
               <div key={k as string}>
-                <p className="text-[22px] font-light tnum">{v}</p>
+                <p className="font-display text-[24px] font-medium tnum">{v}</p>
                 <p className="mt-0.5 text-[12px] text-ink-500">{k}</p>
               </div>
             ))}
@@ -185,7 +185,7 @@ export function DashboardPage() {
           <div className="mt-5 flex items-center gap-8">
             <SegGauge parts={DECISIONS.map((d) => ({ key: d, value: counts[d], color: DECISION_META[d].color }))} size={190}>
               <div>
-                <p className="text-[34px] font-light leading-none tnum">{total}</p>
+                <p className="font-display text-[36px] font-medium leading-none tnum">{total}</p>
                 <p className="mt-1 text-[12px] text-ink-500">invoices</p>
               </div>
             </SegGauge>
@@ -196,7 +196,7 @@ export function DashboardPage() {
                     <span className="size-3 rounded-[4px]" style={{ background: DECISION_META[d].color }} />
                     {DECISION_META[d].label}
                   </div>
-                  <p className="mt-0.5 text-[22px] font-light tnum">{total ? Math.round((counts[d] / total) * 100) : 0}<span className="text-ink-500">%</span></p>
+                  <p className="mt-0.5 font-display text-[24px] font-medium tnum">{total ? Math.round((counts[d] / total) * 100) : 0}<span className="text-ink-500">%</span></p>
                 </li>
               ))}
             </ul>
@@ -215,7 +215,7 @@ export function DashboardPage() {
 
       <section className="mt-10">
         <div className="mb-5 flex flex-wrap items-end justify-between gap-4">
-          <h2 className="text-[32px] font-light tracking-tight">Recent <span className="text-ink-500">runs</span></h2>
+          <h2 className="text-[36px] font-medium tracking-tight">Recent <span className="font-serif font-normal italic tracking-normal text-pine-deep">runs</span></h2>
           <div className="flex flex-wrap items-center gap-2">
             <PillGroup
               value={decision}
@@ -228,7 +228,7 @@ export function DashboardPage() {
                 value={q}
                 onChange={(e) => setQ(e.target.value)}
                 placeholder="Search runs"
-                className="h-10 w-64 rounded-full bg-ink-850 pl-11 pr-4 text-[13px] ring-1 ring-white/[0.07] placeholder:text-ink-500 focus:outline-none focus:ring-accent/50"
+                className="h-10 w-64 rounded-full bg-white pl-11 pr-4 text-[13px] ring-1 ring-ink-700 placeholder:text-ink-500 focus:outline-none focus:ring-2 focus:ring-pine/50"
               />
             </label>
           </div>
@@ -241,9 +241,9 @@ export function DashboardPage() {
               onClick={() => nav(`/runs/${r.id}`)}
               // Doherty threshold: start loading the run while the pointer is still on its way
               onPointerEnter={() => qc.prefetchQuery({ queryKey: ['run', r.id], queryFn: () => api.run(r.id), staleTime: 10_000 })}
-              className="grid w-full grid-cols-[48px_minmax(0,1.6fr)_minmax(0,1fr)_minmax(0,1fr)_auto] items-center gap-4 rounded-[22px] bg-ink-850 px-4 py-3 text-left ring-1 ring-white/[0.05] transition-colors hover:bg-ink-800"
+              className="grid w-full grid-cols-[48px_minmax(0,1.6fr)_minmax(0,1fr)_minmax(0,1fr)_auto] items-center gap-4 rounded-[18px] bg-white px-4 py-3 text-left ring-1 ring-ink-700 transition-colors hover:bg-ink-800"
             >
-              <span className="grid size-11 place-items-center rounded-full bg-gradient-to-b from-white/[0.14] to-white/[0.04] text-[13px] font-medium">{initials(r.vendor_name)}</span>
+              <span className="grid size-11 place-items-center rounded-full bg-lime-soft text-[13px] font-medium text-forest">{initials(r.vendor_name)}</span>
               <span className="min-w-0">
                 <span className="block truncate text-[15px] font-medium">{r.vendor_name ?? r.file_name}</span>
                 <span className="block truncate text-[12px] text-ink-500">
@@ -260,7 +260,7 @@ export function DashboardPage() {
           ))}
           {runs && runs.items.length === 0 && (
             <p className="rounded-[22px] bg-ink-850 py-14 text-center text-sm text-ink-500">
-              {q || decision ? <>No runs match {q ? <>“{q}”</> : null}{q && decision ? ' with ' : ''}{decision ? DECISION_META[decision].label.toLowerCase() : ''}. <button className="text-accent-soft hover:text-white" onClick={() => { setQ(''); setDecision('') }}>Clear filters</button></> : 'No runs yet — process an invoice from the Process page.'}
+              {q || decision ? <>No runs match {q ? <>“{q}”</> : null}{q && decision ? ' with ' : ''}{decision ? DECISION_META[decision].label.toLowerCase() : ''}. <button className="font-medium text-pine-deep hover:text-forest" onClick={() => { setQ(''); setDecision('') }}>Clear filters</button></> : 'No runs yet — process an invoice from the Process page.'}
             </p>
           )}
         </div>

@@ -38,8 +38,8 @@ function POCard({ po }: { po: PO }) {
         <div>
           <div className="flex items-center gap-2">
             <h3 className="text-[20px] font-normal tracking-tight">{po.po_number}</h3>
-            {closed && <span className="rounded bg-white/5 px-1.5 text-[10.5px] uppercase tracking-wider text-ink-400">{po.status}</span>}
-            {fullyBilled && <span className="rounded bg-white/5 px-1.5 text-[10.5px] uppercase tracking-wider text-ink-400">fully billed</span>}
+            {closed && <span className="rounded bg-ink-800 px-1.5 text-[10.5px] uppercase tracking-wider text-ink-400">{po.status}</span>}
+            {fullyBilled && <span className="rounded bg-ink-800 px-1.5 text-[10.5px] uppercase tracking-wider text-ink-400">fully billed</span>}
             {overHard && <span className="rounded bg-bad/15 px-1.5 text-[10.5px] font-semibold uppercase tracking-wider text-bad">over-billed</span>}
             {over && !overHard && <span className="rounded bg-note/15 px-1.5 text-[10.5px] font-semibold uppercase tracking-wider text-note" title="Billed slightly over the PO, inside the policy tolerance">within tolerance</span>}
           </div>
@@ -47,7 +47,7 @@ function POCard({ po }: { po: PO }) {
         </div>
         <div className="text-right">
           <p className="label">Remaining</p>
-          <p className={cn('mt-0.5 whitespace-nowrap text-[24px] font-light tracking-tight tnum', overHard ? 'text-bad' : over ? 'text-note' : Number(po.remaining) === 0 ? 'text-ink-400' : 'text-ink-100')}>{inr(po.remaining)}</p>
+          <p className={cn('mt-0.5 whitespace-nowrap font-display text-[26px] font-medium tracking-tight tnum', overHard ? 'text-bad' : over ? 'text-note' : Number(po.remaining) === 0 ? 'text-ink-400' : 'text-ink-100')}>{inr(po.remaining)}</p>
         </div>
       </div>
       <div className="mt-4">
@@ -65,7 +65,7 @@ function POCard({ po }: { po: PO }) {
         ))}
       </div>
       {po.invoices.length > 0 && (
-        <div className="mt-4 border-t border-white/[0.06] pt-3">
+        <div className="mt-4 border-t border-ink-700 pt-3">
           <p className="label mb-2">Invoices against this PO · pre-tax</p>
           <ul className="space-y-1.5">
             {po.invoices.map((i) => {
@@ -81,7 +81,7 @@ function POCard({ po }: { po: PO }) {
               return (
                 <li key={i.invoice_id} className="text-[12.5px]">
                   {i.run_id ? (
-                    <Link to={`/runs/${i.run_id}`} className="flex items-center justify-between rounded-md px-1.5 py-0.5 hover:bg-white/[0.04]">{row}</Link>
+                    <Link to={`/runs/${i.run_id}`} className="flex items-center justify-between rounded-md px-1.5 py-0.5 hover:bg-ink-800">{row}</Link>
                   ) : (
                     <div className="flex items-center justify-between px-1.5 py-0.5" title="Seeded history">{row}</div>
                   )}
@@ -108,6 +108,7 @@ export function LedgerPage() {
   return (
     <div>
       <PageHeader
+        eyebrow="Ledger"
         title="PO"
         muted="ledger"
         subtitle="Purchase orders with what's been billed and what's left. Only approved invoices consume balance — held and rejected ones never do."

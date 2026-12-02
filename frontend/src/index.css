@@ -1,42 +1,64 @@
 @import "tailwindcss";
 
-/* Visual language: pure-black surfaces, #0E0E0E raised cards, violet #8538FD primary with a
-   #5E18EC → #A083F5 → #E3EDFF gradient, geometric sans (Google Sans),
-   very round cards, pill controls, segmented meters, glossy violet hero surfaces. */
+/* Visual language: a light, soft green-white page with white bento cards; deep forest (#132C24) for the
+   hero, header band, feature cards and footer, with subtle vertical light stripes; lime (#B2ED97) for the
+   primary action and key numbers on dark; pine (#397B68) as the accent on light. Inter (optical sizing gives
+   the Display cut at large sizes) for headings and stats, Instrument Serif italic for one accent word per
+   headline, Inter Tight for body and UI. Lime is only ever text on dark surfaces (contrast). */
 @theme {
-  --font-sans: "Google Sans Variable", ui-sans-serif, system-ui, sans-serif;
-  --font-serif: "Playfair Display Variable", ui-serif, Georgia, serif;
+  --font-display: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Inter Tight Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-serif: "Instrument Serif", ui-serif, Georgia, serif;
   --font-mono: "Geist Mono Variable", ui-monospace, monospace;
 
-  --color-ink-950: #000000;
-  --color-ink-900: #070707;
-  --color-ink-850: #0e0e0e;
-  --color-ink-800: #151515;
-  --color-ink-700: #1e1e1e;
-  --color-ink-600: #2a2a2a;
-  --color-ink-500: #5c5c5c;
-  --color-ink-400: #8a8a8a;
-  --color-ink-300: #b4b4b4;
-  --color-ink-200: #d9d9d9;
-  --color-ink-100: #ffffff;
+  /* brand */
+  --color-forest: #132c24;
+  --color-moss: #263f37;
+  --color-pine: #397b68;
+  --color-pine-deep: #2b5f50; /* pine text on light: 7:1 on white */
+  --color-lime: #b2ed97;
+  --color-lime-soft: #e3f7d8;
+  --color-paper: #f5f5f5;
+  --color-grey: #6d6d6d;
 
-  --color-accent: #8538fd;
-  --color-accent-soft: #a083f5;
-  --color-accent-deep: #5e18ec;
-  --color-accent-mist: #e3edff;
+  /* neutral scale, light theme: 100 = strongest text (forest) … 950 = page background */
+  --color-ink-950: #f2f5f0;
+  --color-ink-900: #eaefe8;
+  --color-ink-850: #ffffff;
+  --color-ink-800: #f5f7f4;
+  --color-ink-700: #e4e9e3;
+  --color-ink-600: #cdd5cf;
+  --color-ink-500: #6d6d6d;
+  --color-ink-400: #565f5a;
+  --color-ink-300: #3a4540;
+  --color-ink-200: #263f37;
+  --color-ink-100: #132c24;
 
-  --color-ok: #2ed47a;
-  --color-note: #fbbf24;
-  --color-review: #fb923c;
-  --color-bad: #ff4d5e;
-  --color-info: #a083f5;
+  /* the old names, mapped onto the new palette so every component follows */
+  --color-accent: #397b68;
+  --color-accent-soft: #2b5f50;
+  --color-accent-deep: #132c24;
+  --color-accent-mist: #b2ed97;
 
-  --radius-card: 28px;
+  /* status: dark enough to be text on white (AA); used as tints for backgrounds too */
+  --color-ok: #2b7a52;
+  --color-note: #8a6400;
+  --color-review: #b4510c;
+  --color-bad: #c42b3c;
+  --color-info: #397b68;
+
+  --text-display: 72px;
+  --text-heading: 60px;
+  --text-stat: 70px;
+  --text-body: 16px;
+  --text-label: 12px;
+
+  --radius-card: 24px;
   --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 :root {
-  color-scheme: dark;
+  color-scheme: light;
 }
 
 html,
@@ -48,18 +70,18 @@ body,
 body {
   @apply bg-ink-950 text-ink-100 font-sans antialiased;
   font-weight: 400;
-  letter-spacing: 0.005em;
 }
 
-/* violet horizon glow along the bottom of the viewport */
+/* a soft lime wash in the top-right corner of the light page */
 body::before {
   content: "";
   position: fixed;
-  inset: auto -20% -38vh -20%;
-  height: 60vh;
+  inset: -30vh -20vw auto auto;
+  width: 70vw;
+  height: 70vh;
   pointer-events: none;
   z-index: 0;
-  background: radial-gradient(50% 50% at 50% 100%, rgb(133 56 253 / 0.38), rgb(94 24 236 / 0.12) 45%, transparent 72%);
+  background: radial-gradient(50% 50% at 50% 50%, rgb(178 237 151 / 0.45), rgb(178 237 151 / 0.12) 45%, transparent 72%);
 }
 
 #root {
@@ -67,81 +89,96 @@ body::before {
   z-index: 1;
 }
 
+h1,
+h2,
+h3,
+.font-display {
+  font-family: var(--font-display);
+  font-optical-sizing: auto;
+  letter-spacing: -0.025em;
+}
+
 .tnum {
   font-variant-numeric: tabular-nums;
 }
 
-/* raised card */
+/* white bento card on the light page */
 .glass {
   border-radius: var(--radius-card);
-  background: var(--color-ink-850);
-  border: 1px solid rgb(255 255 255 / 0.06);
-  box-shadow: 0 1px 0 0 rgb(255 255 255 / 0.04) inset, 0 30px 60px -40px rgb(0 0 0 / 0.9);
+  background: #ffffff;
+  border: 1px solid var(--color-ink-700);
+  box-shadow: 0 1px 2px 0 rgb(19 44 36 / 0.04), 0 18px 40px -28px rgb(19 44 36 / 0.25);
 }
 
 /* inner tile inside a card */
 .tile {
-  border-radius: 20px;
-  background: rgb(255 255 255 / 0.035);
-  border: 1px solid rgb(255 255 255 / 0.04);
+  border-radius: 16px;
+  background: var(--color-ink-800);
+  border: 1px solid #edf1eb;
 }
 
-/* glossy violet hero surface (balance-card style) */
-.violet-surface {
+/* deep forest surface with subtle vertical light stripes (hero, header band, feature cards) */
+.forest-surface {
+  background-color: var(--color-forest);
+  background-image:
+    radial-gradient(70% 60% at 85% 0%, rgb(178 237 151 / 0.16), transparent 70%),
+    repeating-linear-gradient(90deg, transparent 0 72px, rgb(255 255 255 / 0.028) 72px 76px, transparent 76px 96px),
+    linear-gradient(180deg, #17352b 0%, var(--color-forest) 100%);
+  color: #ffffff;
+}
+
+.forest-card {
   border-radius: var(--radius-card);
-  background:
-    radial-gradient(120% 90% at 100% 0%, rgb(227 237 255 / 0.55), transparent 55%),
-    linear-gradient(135deg, #5e18ec 0%, #8538fd 45%, #a083f5 100%);
-  box-shadow: 0 1px 0 0 rgb(255 255 255 / 0.35) inset, 0 30px 80px -30px rgb(133 56 253 / 0.65);
+  box-shadow: 0 24px 50px -30px rgb(19 44 36 / 0.7);
 }
 
-.violet-tile {
-  border-radius: 18px;
-  background: rgb(60 10 160 / 0.28);
-  border: 1px solid rgb(255 255 255 / 0.14);
-  backdrop-filter: blur(8px);
+/* tile on a forest surface */
+.forest-tile {
+  border-radius: 16px;
+  background: rgb(255 255 255 / 0.06);
+  border: 1px solid rgb(255 255 255 / 0.1);
 }
 
-/* white → grey headline fade */
-.text-fade {
-  background: linear-gradient(180deg, #ffffff 10%, #6b6b6b 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
+/* primary action: lime with a darker lime lip, forest text */
+@utility btn-lime {
+  background: linear-gradient(180deg, #c6f4b0 0%, #b2ed97 55%, #9fde82 100%);
+  color: var(--color-forest);
+  box-shadow: 0 1px 0 0 rgb(255 255 255 / 0.6) inset, 0 -2px 0 0 #7cc45e inset, 0 8px 18px -10px rgb(57 123 104 / 0.55);
 }
 
-.text-violet {
-  background: linear-gradient(90deg, #a083f5, #e3edff);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
+/* selected item in a nav, tab or pill group on a light surface */
+@utility chip-active {
+  background: var(--color-forest);
+  color: #ffffff;
 }
 
-@utility btn-glow {
-  background: linear-gradient(180deg, #a07bff 0%, #8538fd 45%, #5e18ec 100%);
-  box-shadow: 0 1px 0 0 rgb(255 255 255 / 0.4) inset, 0 10px 30px -8px rgb(133 56 253 / 0.75);
+/* small dark pill label above a heading ("PROCESS", "LEDGER") */
+.eyebrow {
+  @apply inline-flex items-center rounded-full bg-forest px-3 py-1 text-[11px] font-medium uppercase tracking-[0.12em] text-white;
 }
 
 .label {
-  @apply text-[11px] font-medium uppercase tracking-[0.14em] text-ink-400;
-}
-
-.hairline {
-  @apply border-white/[0.07];
+  @apply text-[12px] font-medium uppercase tracking-[0.1em] text-ink-400;
 }
 
 .scrollbar-thin {
   scrollbar-width: thin;
-  scrollbar-color: rgb(255 255 255 / 0.12) transparent;
+  scrollbar-color: rgb(19 44 36 / 0.18) transparent;
 }
 
 ::selection {
-  background: rgb(133 56 253 / 0.45);
+  background: rgb(178 237 151 / 0.7);
+  color: var(--color-forest);
 }
 
 :focus-visible {
-  outline: 2px solid var(--color-accent-soft);
+  outline: 2px solid var(--color-pine);
   outline-offset: 2px;
+}
+
+/* on forest surfaces the focus ring is lime, so it stays visible */
+.on-forest :focus-visible {
+  outline-color: var(--color-lime);
 }
 
 textarea:focus-visible,
@@ -150,8 +187,8 @@ input:focus-visible {
 }
 
 @keyframes pulse-ring {
-  0% { box-shadow: 0 0 0 0 rgb(133 56 253 / 0.55); }
-  100% { box-shadow: 0 0 0 12px rgb(133 56 253 / 0); }
+  0% { box-shadow: 0 0 0 0 rgb(57 123 104 / 0.5); }
+  100% { box-shadow: 0 0 0 12px rgb(57 123 104 / 0); }
 }
 
 .pulse-ring {
@@ -164,5 +201,5 @@ input:focus-visible {
 }
 
 /* react-pdf */
-.react-pdf__Page__canvas { border-radius: 16px; }
+.react-pdf__Page__canvas { border-radius: 12px; }
 .react-pdf__Page { background: transparent !important; }

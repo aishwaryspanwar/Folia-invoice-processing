@@ -25,7 +25,7 @@ function Row({ r }: { r: SuiteRow }) {
     gsap.fromTo(ref.current!.querySelector('[data-mark]'), { scale: 0 }, { scale: 1, duration: 0.45, ease: 'back.out(2.5)' })
   }, { dependencies: [r.status], scope: ref })
   return (
-    <tr ref={ref} data-row className="border-b border-white/[0.04]">
+    <tr ref={ref} data-row className="border-b border-ink-700">
       <td className="px-4 py-3 font-mono text-[12px] text-ink-400">{r.id}</td>
       <td className="px-4 py-3">
         <p className="font-medium">{r.title}</p>
@@ -155,16 +155,16 @@ export function ScenarioCheck() {
           </div>
         }
       />
-      <p className="mb-6 max-w-2xl text-[15px] font-light text-ink-400">
+      <p className="mb-6 max-w-2xl text-[16px] text-ink-400">
         Resets the demo data, then runs all nine invoices through the real pipeline in order and compares each decision
         with the expected one. The same check runs in CI as a pytest.
       </p>
 
       {suite ? (
         <div className="glass overflow-hidden">
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.06] px-5 py-4">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-ink-700 px-5 py-4">
             <div className="flex items-center gap-3">
-              <span ref={score} className={cn('inline-block text-[44px] font-light tnum', allPassed ? 'text-ok' : suite.status === 'completed' ? 'text-bad' : 'text-ink-100')}>
+              <span ref={score} className={cn('inline-block font-display text-[48px] font-medium tracking-tight tnum', allPassed ? 'text-ok' : suite.status === 'completed' ? 'text-bad' : 'text-ink-100')}>
                 {suite.passed ?? 0}/{suite.rows.length}
               </span>
               <span className="text-[13px] text-ink-400">{suite.status === 'completed' ? (allPassed ? 'all scenarios match expected decisions' : 'scenarios match') : `running ${done}/${suite.rows.length}…`}</span>
@@ -173,7 +173,7 @@ export function ScenarioCheck() {
           </div>
           <table className="w-full text-[13px]">
             <thead>
-              <tr className="border-b border-white/[0.06] text-left text-[11px] uppercase tracking-wider text-ink-500">
+              <tr className="border-b border-ink-700 text-left text-[11px] uppercase tracking-wider text-ink-500">
                 {['#', 'Scenario', 'Expected', 'Actual', 'Time', '', ''].map((h, i) => <th key={i} className="px-4 py-2 font-medium">{h}</th>)}
               </tr>
             </thead>

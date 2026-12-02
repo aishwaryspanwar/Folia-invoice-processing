@@ -1,11 +1,13 @@
+import { FILL } from '@/lib/format'
 import { cn } from '@/lib/utils'
 
-/** Segmented pill bar meter: filled segments in a violet gradient, the rest dim. */
-export function SegMeter({ value, segments = 28, height = 26, color, className, label }: {
+/** Segmented pill bar meter: filled segments fade pine → lime, the rest a light track. */
+export function SegMeter({ value, segments = 28, height = 26, color, track = FILL.track, className, label }: {
   value: number // 0..1
   segments?: number
   height?: number
   color?: string // override fill colour (e.g. semantic)
+  track?: string // colour of the unfilled segments
   className?: string
   label?: string
 }) {
@@ -21,9 +23,8 @@ export function SegMeter({ value, segments = 28, height = 26, color, className, 
             className="flex-1 rounded-full transition-colors duration-500"
             style={{
               background: on
-                ? color ?? `linear-gradient(180deg, ${mix('#b9a2fb', '#8538fd', t)}, ${mix('#8538fd', '#5e18ec', t)})`
-                : 'rgb(255 255 255 / 0.09)',
-              opacity: on ? 1 : 0.9,
+                ? color ?? `linear-gradient(180deg, ${mix(FILL.okLight, FILL.ok, 1 - t)}, ${mix('#5fa486', FILL.ok, 1 - t)})`
+                : track,
             }}
           />
         )
@@ -67,24 +68,22 @@ export function SegGauge({ parts, size = 180, segments = 40, children }: {
           const y1 = c + Math.sin(a) * (r - len)
           const x2 = c + Math.cos(a) * r
           const y2 = c + Math.sin(a) * r
-          return <line key={i} x1={x1} y1={y1} x2={x2} y2={y2} stroke={colors[i] ?? 'rgb(255 255 255 / 0.1)'} strokeWidth={7} strokeLinecap="round" />
+          return <line key={i} x1={x1} y1={y1} x2={x2} y2={y2} stroke={colors[i] ?? FILL.track} strokeWidth={7} strokeLinecap="round" />
         })}
-        <circle cx={c} cy={c} r={r - 26} fill="none" stroke="rgb(255 255 255 / 0.12)" strokeDasharray="2 5" />
+        <circle cx={c} cy={c} r={r - 26} fill="none" stroke="#cdd5cf" strokeDasharray="2 5" />
       </svg>
       <div className="absolute inset-0 grid place-items-center text-center">{children}</div>
     </div>
   )
 }
 
-/** "01 ─────────── Title" section header from the reference's case-study rhythm. */
+/** "01  Title" section header: a numbered dark pill, the title, optional controls on the right. */
 export function SectionHeader({ index, title, right, className }: { index?: number; title: string; right?: React.ReactNode; className?: string }) {
   return (
-    <div className={cn('mb-4 flex items-center justify-between gap-3 border-b border-white/[0.07] pb-3', className)}>
-      <div className="flex items-baseline gap-3">
-        {index !== undefined && (
-          <span className="text-[15px] tnum"><span className="text-ink-500">0</span><span className="text-ink-100">{index}</span></span>
-        )}
-        <h2 className="text-[15px] font-medium text-ink-100">{title}</h2>
+    <div className={cn('mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-ink-700 pb-3', className)}>
+      <div className="flex items-center gap-3">
+        {index !== undefined && <span className="eyebrow tnum">0{index}</span>}
+        <h2 className="text-[18px] font-medium text-ink-100">{title}</h2>
       </div>
       {right}
     </div>

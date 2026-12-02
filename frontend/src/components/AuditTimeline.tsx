@@ -18,8 +18,8 @@ const STATUS_STYLE: Record<string, string> = {
 export function AuditTimeline({ events }: { events: RunEvent[] }) {
   const [open, setOpen] = useState<number | null>(null)
   return (
-    <div className="rounded-xl ring-1 ring-white/[0.06]">
-      <div className="grid grid-cols-[34px_100px_92px_120px_1fr] gap-3 border-b border-white/[0.06] bg-white/[0.02] px-3 py-2 text-[11px] font-medium uppercase tracking-wider text-ink-500">
+    <div className="rounded-xl ring-1 ring-ink-700">
+      <div className="grid grid-cols-[34px_100px_92px_120px_1fr] gap-3 border-b border-ink-700 bg-ink-800 px-3 py-2 text-[11px] font-medium uppercase tracking-wider text-ink-500">
         <span>#</span><span>Time</span><span>Stage</span><span>Event</span><span>Detail</span>
       </div>
       <ol className="divide-y divide-white/[0.04] font-mono text-[11.5px]">
@@ -28,7 +28,7 @@ export function AuditTimeline({ events }: { events: RunEvent[] }) {
           return (
             <li key={e.seq}>
               <button
-                className="grid w-full grid-cols-[34px_100px_92px_120px_1fr] items-start gap-3 px-3 py-1.5 text-left hover:bg-white/[0.02]"
+                className="grid w-full grid-cols-[34px_100px_92px_120px_1fr] items-start gap-3 px-3 py-1.5 text-left hover:bg-ink-800"
                 onClick={() => hasPayload && setOpen(open === e.seq ? null : e.seq)}
               >
                 <span className="text-ink-500 tnum">{e.seq}</span>
@@ -41,7 +41,7 @@ export function AuditTimeline({ events }: { events: RunEvent[] }) {
                 </span>
               </button>
               {open === e.seq && (
-                <pre className="scrollbar-thin mx-3 mb-2 max-h-80 overflow-auto rounded-lg bg-black/40 p-3 text-[11px] leading-relaxed text-ink-300">
+                <pre className="scrollbar-thin mx-3 mb-2 max-h-80 overflow-auto rounded-lg bg-ink-800 ring-1 ring-ink-700 p-3 text-[11px] leading-relaxed text-ink-300">
                   {JSON.stringify(e.payload, null, 2)}
                 </pre>
               )}

@@ -50,19 +50,19 @@ function Dropzone() {
       onDragLeave={() => setOver(false)}
       onDrop={(e) => { e.preventDefault(); setOver(false); pick(e.dataTransfer.files?.[0]) }}
       className={cn(
-        'group flex w-full items-center gap-4 rounded-full bg-ink-850 p-2 pr-6 text-left ring-1 transition-all',
-        over ? 'ring-accent bg-accent/10' : 'ring-white/[0.08] hover:ring-accent/50',
+        'group flex w-full items-center gap-4 rounded-full bg-white/[0.07] p-2 pr-6 text-left ring-1 transition-all',
+        over ? 'bg-lime/15 ring-2 ring-lime' : 'ring-white/15 hover:bg-white/[0.1] hover:ring-lime/60',
       )}
     >
       {/* anticipation: the icon rises and grows while a file hovers, before anything is dropped */}
-      <span className={cn('grid size-14 shrink-0 place-items-center rounded-full btn-glow transition-transform duration-300 ease-[cubic-bezier(.34,1.56,.64,1)] group-hover:scale-105', over && '-translate-y-1.5 scale-115')}>
-        <FileUp className={cn('size-5 text-white transition-transform duration-300', over && '-translate-y-0.5')} />
+      <span className={cn('grid size-14 shrink-0 place-items-center rounded-full btn-lime transition-transform duration-300 ease-[cubic-bezier(.34,1.56,.64,1)] group-hover:scale-105', over && '-translate-y-1.5 scale-115')}>
+        <FileUp className={cn('size-5 text-forest transition-transform duration-300', over && '-translate-y-0.5')} />
       </span>
       <span className="min-w-0 flex-1">
-        <span className="block text-[16px] font-medium">{m.isPending ? 'Uploading…' : 'Drop an invoice PDF'}</span>
-        <span className="mt-0.5 block text-[13px] text-ink-400">or click to browse · stands in for the AP inbox · digital or scanned</span>
+        <span className="block text-[16px] font-medium text-white">{m.isPending ? 'Uploading…' : 'Drop an invoice PDF'}</span>
+        <span className="mt-0.5 block text-[13px] text-white/65">or click to browse · stands in for the AP inbox · digital or scanned</span>
       </span>
-      <span className="hidden text-[12px] text-ink-500 sm:block">max 15 MB</span>
+      <span className="hidden text-[12px] text-white/55 sm:block">max 15 MB</span>
       <input ref={input} type="file" accept="application/pdf,.pdf" className="hidden" onChange={(e) => pick(e.target.files?.[0])} />
     </button>
   )
@@ -88,40 +88,40 @@ function ScenarioCard({ s, next, last }: { s: Scenario; next: boolean; last?: De
       disabled={m.isPending}
       aria-label={`Run scenario ${s.id}: ${s.title}`}
       className={cn(
-        'glass group relative flex flex-col overflow-hidden p-6 text-left transition-[border-color,box-shadow] duration-200 will-change-transform hover:border-white/15 disabled:cursor-wait',
-        next && 'border-accent/50 shadow-[0_0_0_1px_rgb(133_56_253/0.35),0_30px_60px_-30px_rgb(133_56_253/0.6)]',
+        'glass group relative flex flex-col overflow-hidden p-6 text-left transition-[border-color,box-shadow] duration-200 will-change-transform hover:border-pine/40 disabled:cursor-wait',
+        next && 'border-pine shadow-[0_0_0_1px_var(--color-pine),0_24px_50px_-30px_rgb(57_123_104/0.55)]',
       )}
     >
-      <span aria-hidden className="pointer-events-none absolute inset-0 opacity-0 transition-opacity duration-300 group-hover:opacity-100" style={{ background: 'radial-gradient(420px circle at var(--sheen-x,50%) var(--sheen-y,50%), rgb(255 255 255 / 0.07), transparent 45%)' }} />
+      <span aria-hidden className="pointer-events-none absolute inset-0 opacity-0 transition-opacity duration-300 group-hover:opacity-100" style={{ background: 'radial-gradient(420px circle at var(--sheen-x,50%) var(--sheen-y,50%), rgb(178 237 151 / 0.28), transparent 45%)' }} />
       <span className="flex items-start justify-between gap-3">
-        <span className={cn('grid size-12 place-items-center rounded-2xl', s.headline || next ? 'btn-glow' : 'bg-gradient-to-b from-white/[0.1] to-white/[0.03]')}>
-          <Icon className="size-5 text-white" strokeWidth={1.6} />
+        <span className={cn('grid size-12 place-items-center rounded-2xl', s.headline || next ? 'bg-forest text-lime' : 'bg-ink-800 text-forest ring-1 ring-ink-700')}>
+          <Icon className="size-5" strokeWidth={1.6} />
         </span>
         <span className="flex items-center gap-1.5">
-          {next && <span className="rounded-full bg-white px-2.5 py-1 text-[11px] font-semibold text-black">Next up</span>}
+          {next && <span className="rounded-full bg-lime px-2.5 py-1 text-[11px] font-semibold text-forest">Next up</span>}
           {last && !next && (
-            <span className={cn('inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-medium', last === s.expected ? 'bg-ok/15 text-ok' : 'bg-bad/15 text-bad')} title={`Last run: ${DECISION_META[last].label}`}>
+            <span className={cn('inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-medium', last === s.expected ? 'bg-ok/10 text-ok' : 'bg-bad/10 text-bad')} title={`Last run: ${DECISION_META[last].label}`}>
               <Check className="size-3" /> Ran
             </span>
           )}
           {s.headline && (
-            <span className="inline-flex items-center gap-1 rounded-full bg-accent/15 px-2.5 py-1 text-[11px] font-medium text-accent-soft">
+            <span className="inline-flex items-center gap-1 rounded-full bg-lime-soft px-2.5 py-1 text-[11px] font-medium text-pine-deep">
               <Sparkles className="size-3" /> Edge case
             </span>
           )}
-          <span className="rounded-full bg-white/[0.06] px-2.5 py-1 font-mono text-[11px] text-ink-300">{s.id}</span>
+          <span className="rounded-full bg-ink-800 px-2.5 py-1 font-mono text-[11px] text-ink-300 ring-1 ring-ink-700">{s.id}</span>
         </span>
       </span>
-      <span className="mt-5 block text-[19px] font-normal tracking-tight">{s.title}</span>
+      <span className="mt-5 block font-display text-[19px] font-medium tracking-tight">{s.title}</span>
       <span className="mt-1 block text-[13px] text-ink-500">{s.vendor}</span>
       <span className="mt-3 block flex-1 text-[14px] leading-relaxed text-ink-300">{s.description}</span>
       <span className="mt-5 flex items-end justify-between gap-3">
         <span>
-          <span className="block text-[24px] font-light tracking-tight tnum">{inr(s.total)}</span>
+          <span className="block font-display text-[26px] font-medium tracking-tight tnum">{inr(s.total)}</span>
           <span className="mt-1.5 flex items-center gap-1.5 text-[11px] text-ink-500">Expect <DecisionBadge decision={s.expected} /></span>
         </span>
         {/* Doherty threshold: acknowledge the press immediately, well under 400 ms */}
-        <span className={cn('grid h-11 min-w-11 place-items-center rounded-full px-3 text-[13px] font-medium transition-all', m.isPending ? 'btn-glow text-white' : 'bg-white/[0.07] text-ink-100 group-hover:btn-glow')}>
+        <span className={cn('grid h-11 min-w-11 place-items-center rounded-full px-3 text-[13px] font-medium transition-all', m.isPending ? 'btn-lime' : 'bg-ink-800 text-forest ring-1 ring-ink-700 group-hover:btn-lime group-hover:ring-0')}>
           {m.isPending ? <span className="flex items-center gap-2"><Loader2 className="size-4 animate-spin" />Starting…</span> : <Play className="size-4" />}
         </span>
       </span>
@@ -153,29 +153,33 @@ export function ProcessPage() {
 
   return (
     <div className="space-y-16">
-      <section ref={hero} className="grid items-center gap-10 pt-4 lg:grid-cols-[1.1fr_1fr]">
-        <div>
-          <div data-hero className="mb-6 flex flex-wrap gap-2">
-            {['accounts payable', 'AI extraction', 'policy rules', 'audit trail'].map((t) => (
-              <span key={t} className="rounded-full bg-accent/15 px-3.5 py-1.5 text-[12px] text-accent-mist/90 ring-1 ring-accent/25">{t}</span>
-            ))}
+      {/* deep forest hero, full-bleed, continuing the header band */}
+      <section ref={hero} className="relative -mt-10 pb-20 pt-12 lg:pb-24 lg:pt-16">
+        <div aria-hidden className="forest-surface absolute inset-y-0 left-1/2 w-screen -translate-x-1/2" />
+        <div className="on-forest relative grid items-center gap-10 text-white lg:grid-cols-[1.15fr_1fr]">
+          <div>
+            <p data-hero className="mb-7 inline-flex flex-wrap items-center gap-x-2 gap-y-1 rounded-full bg-white/[0.07] px-4 py-1.5 text-[12px] text-white/75 ring-1 ring-white/10">
+              {['Accounts payable', 'AI extraction', 'Policy rules', 'Audit trail'].map((t, i) => (
+                <span key={t} className="inline-flex items-center gap-2">{i > 0 && <span aria-hidden className="size-1 rounded-full bg-lime/70" />}{t}</span>
+              ))}
+            </p>
+            <h1 data-hero className="text-[44px] font-medium leading-[1.0] sm:text-[60px] lg:text-[72px]">
+              <span className="block">Every invoice,</span>
+              <span className="block">from PDF to decision</span>
+              <span className="block font-serif font-normal italic tracking-normal text-lime">you can explain.</span>
+            </h1>
+            <p data-hero className="mt-7 max-w-xl text-[16px] leading-relaxed text-white/70">
+              AI reads the invoice. <span className="font-medium text-white">Verification checks the AI’s work.</span> Seventeen
+              deterministic policy rules decide — every step, number and reason on the record. Anything uncertain goes to a person.
+            </p>
+            <div data-hero className="mt-9 max-w-xl"><Dropzone /></div>
           </div>
-          <h1 data-hero className="text-[64px] leading-[0.98] tracking-[-0.035em]">
-            <span className="block font-normal">Every invoice,</span>
-            <span className="block font-serif text-[68px] font-bold italic tracking-[-0.02em] text-fade">from PDF to decision</span>
-            <span className="block font-light text-ink-500">you can explain.</span>
-          </h1>
-          <p data-hero className="mt-7 max-w-xl text-[16px] font-light leading-relaxed text-ink-300">
-            AI reads the invoice. <span className="font-medium text-white">Verification checks the AI’s work.</span> Seventeen
-            deterministic policy rules decide — every step, number and reason on the record. Anything uncertain goes to a person.
-          </p>
-          <div data-hero className="mt-8 max-w-xl"><Dropzone /></div>
-        </div>
-        <div data-hero className="glass relative h-[440px] overflow-hidden">
-          <div className="pointer-events-none absolute inset-x-0 bottom-0 h-1/2 bg-[radial-gradient(60%_80%_at_50%_100%,rgb(133_56_253/0.35),transparent_70%)]" />
-          <ScannerVisual mode="idle" className="absolute inset-0" />
-          <div className="pointer-events-none absolute bottom-5 left-1/2 flex -translate-x-1/2 items-center gap-1.5 rounded-full bg-black/60 px-4 py-2 text-[12px] text-ink-300 ring-1 ring-white/10 backdrop-blur">
-            Ingest <span className="text-ink-600">·</span> Extract <span className="text-ink-600">·</span> Verify <span className="text-ink-600">·</span> Match <span className="text-ink-600">·</span> <span className="text-accent-soft">Decide</span>
+          <div data-hero className="relative h-[340px] overflow-hidden rounded-[24px] bg-white/[0.04] ring-1 ring-white/10 sm:h-[440px]">
+            <div className="pointer-events-none absolute inset-x-0 bottom-0 h-1/2 bg-[radial-gradient(60%_80%_at_50%_100%,rgb(178_237_151/0.18),transparent_70%)]" />
+            <ScannerVisual mode="idle" className="absolute inset-0" />
+            <div className="pointer-events-none absolute bottom-5 left-1/2 flex -translate-x-1/2 items-center gap-1.5 whitespace-nowrap rounded-full bg-forest/80 px-4 py-2 text-[12px] text-white/70 ring-1 ring-white/10 backdrop-blur">
+              Ingest <span className="text-white/30">·</span> Extract <span className="text-white/30">·</span> Verify <span className="text-white/30">·</span> Match <span className="text-white/30">·</span> <span className="text-lime">Decide</span>
+            </div>
           </div>
         </div>
       </section>
@@ -187,11 +191,11 @@ export function ProcessPage() {
           right={
             <p className="flex items-center gap-1.5 text-[12.5px] text-ink-500">
               Order matters — S4 over-bills the PO S3 used.
-              <a href="#check" className="inline-flex items-center gap-0.5 text-accent-soft hover:text-white">Reset or run all below <ArrowDown className="size-3" /></a>
+              <a href="#check" className="inline-flex items-center gap-0.5 font-medium text-pine-deep hover:text-forest">Reset or run all below <ArrowDown className="size-3" /></a>
             </p>
           }
         />
-        <p className="mb-6 max-w-2xl text-[15px] font-light text-ink-400">
+        <p className="mb-6 max-w-2xl text-[16px] text-ink-400">
           Nine real PDFs across three vendor layouts and one noisy scan. Each runs through the live pipeline.
         </p>
         <div ref={grid} className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">

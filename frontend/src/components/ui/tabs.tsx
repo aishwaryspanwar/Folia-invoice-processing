@@ -13,7 +13,7 @@ export function TabsTrigger({ className, ...props }: ComponentProps<typeof T.Tri
   return (
     <T.Trigger
       className={cn(
-        'rounded-full bg-white/[0.06] px-4 py-2 text-[13px] font-medium text-ink-300 transition-all hover:text-ink-100 data-[state=active]:btn-glow data-[state=active]:text-white',
+        'rounded-full bg-white px-4 py-2 text-[13px] font-medium text-ink-300 ring-1 ring-ink-700 transition-all hover:text-ink-100 data-[state=active]:chip-active data-[state=active]:ring-forest',
         className,
       )}
       {...props}
@@ -21,7 +21,7 @@ export function TabsTrigger({ className, ...props }: ComponentProps<typeof T.Tri
   )
 }
 
-/** Segmented pill choice (1D · 1W · 1M style). Active = violet. */
+/** Segmented pill choice. Active = forest. */
 export function PillGroup<T extends string>({ value, options, onChange, className }: {
   value: T
   options: { value: T; label: React.ReactNode }[]
@@ -38,7 +38,7 @@ export function PillGroup<T extends string>({ value, options, onChange, classNam
           onClick={() => onChange(o.value)}
           className={cn(
             'rounded-full px-3.5 py-1.5 text-[12.5px] font-medium transition-all',
-            value === o.value ? 'btn-glow text-white' : 'bg-white/[0.06] text-ink-300 hover:text-ink-100',
+            value === o.value ? 'chip-active ring-1 ring-forest' : 'bg-white text-ink-300 ring-1 ring-ink-700 hover:text-ink-100',
           )}
         >
           {o.label}

@@ -5,7 +5,7 @@ import * as THREE from 'three'
 
 export type ScanMode = 'idle' | 'extracting' | 'verifying' | 'matching' | 'decided'
 
-const ACCENT = new THREE.Color('#8538fd')
+const ACCENT = new THREE.Color('#9fde82') // lime
 const DOC_W = 1.5
 const DOC_H = 2.1
 const NODES: [number, number, number][] = [
@@ -133,18 +133,18 @@ function Doc({ mode, color }: { mode: ScanMode; color: THREE.Color }) {
     <group ref={group}>
       <mesh>
         <planeGeometry args={[DOC_W, DOC_H]} />
-        <meshStandardMaterial ref={mat} color="#120a24" transparent opacity={0.55} emissive={ACCENT} emissiveIntensity={0.1} side={THREE.DoubleSide} />
+        <meshStandardMaterial ref={mat} color="#0c2119" transparent opacity={0.55} emissive={ACCENT} emissiveIntensity={0.1} side={THREE.DoubleSide} />
         <Edges color={mode === 'decided' ? color : ACCENT} />
       </mesh>
       {lines.map((l, i) => (
         <mesh key={i} position={[l.x - (0.6 - l.w) / 2 + 0.05, l.y, 0.01]}>
           <planeGeometry args={[l.w, i === 0 ? 0.07 : 0.035]} />
-          <meshBasicMaterial color="#e3edff" transparent opacity={i === 0 ? 0.55 : 0.22} />
+          <meshBasicMaterial color="#e3f7d8" transparent opacity={i === 0 ? 0.55 : 0.22} />
         </mesh>
       ))}
       <mesh position={[0.45, -DOC_H / 2 + 0.3, 0.01]}>
         <planeGeometry args={[0.42, 0.09]} />
-        <meshBasicMaterial color={mode === 'decided' ? color : '#e3edff'} transparent opacity={0.6} />
+        <meshBasicMaterial color={mode === 'decided' ? color : '#e3f7d8'} transparent opacity={0.6} />
       </mesh>
       <mesh ref={scan} position={[0, 0, 0.03]}>
         <planeGeometry args={[DOC_W * 1.08, 0.035]} />
@@ -170,11 +170,11 @@ function PONodes({ visible }: { visible: boolean }) {
       {NODES.map((p, i) => (
         <mesh key={i} position={p}>
           <icosahedronGeometry args={[0.13, 0]} />
-          <meshStandardMaterial color="#0f2a2a" emissive={ACCENT} emissiveIntensity={0.9} wireframe={i !== 1} />
+          <meshStandardMaterial color="#0f2a22" emissive={ACCENT} emissiveIntensity={0.9} wireframe={i !== 1} />
         </mesh>
       ))}
       {NODES.map((p, i) => (
-        <Line key={`l${i}`} points={[[0.75, 0, 0], p]} color="#a083f5" lineWidth={1} transparent opacity={i === 1 ? 0.7 : 0.25} dashed={i !== 1} dashSize={0.08} gapSize={0.06} />
+        <Line key={`l${i}`} points={[[0.75, 0, 0], p]} color="#b2ed97" lineWidth={1} transparent opacity={i === 1 ? 0.7 : 0.25} dashed={i !== 1} dashSize={0.08} gapSize={0.06} />
       ))}
     </group>
   )
@@ -187,7 +187,7 @@ export default function ScannerScene({ mode, decisionColor }: { mode: ScanMode; 
     document.addEventListener('visibilitychange', on)
     return () => document.removeEventListener('visibilitychange', on)
   }, [])
-  const color = useMemo(() => new THREE.Color(decisionColor ?? '#8538fd'), [decisionColor])
+  const color = useMemo(() => new THREE.Color(decisionColor ?? '#9fde82'), [decisionColor])
 
   return (
     <Canvas
@@ -198,8 +198,8 @@ export default function ScannerScene({ mode, decisionColor }: { mode: ScanMode; 
       aria-hidden
     >
       <ambientLight intensity={0.6} />
-      <pointLight position={[3, 3, 4]} intensity={18} color="#c4b5fd" />
-      <pointLight position={[-3, -2, 2]} intensity={8} color="#5e18ec" />
+      <pointLight position={[3, 3, 4]} intensity={18} color="#e3f7d8" />
+      <pointLight position={[-3, -2, 2]} intensity={8} color="#397b68" />
       <Float speed={mode === 'idle' ? 1.4 : 0.6} rotationIntensity={0.15} floatIntensity={mode === 'idle' ? 0.5 : 0.15}>
         <Doc mode={mode} color={color} />
       </Float>

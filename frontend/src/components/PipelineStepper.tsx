@@ -42,13 +42,13 @@ function Indicator({ state }: { state: StageState }) {
     case 'running':
       return <span className={cn(base, 'pulse-ring bg-accent/15 text-accent ring-accent/60')}><Loader2 className="size-3.5 animate-spin" /></span>
     case 'done':
-      return <span data-pop className={cn(base, 'btn-glow text-white ring-accent/60')}><Check className="size-3.5" strokeWidth={3} /></span>
+      return <span data-pop className={cn(base, 'bg-forest text-lime ring-forest')}><Check className="size-3.5" strokeWidth={3} /></span>
     case 'failed':
       return <span data-pop className={cn(base, 'bg-bad/20 text-bad ring-bad/60')}><X className="size-3.5" strokeWidth={3} /></span>
     case 'skipped':
-      return <span className={cn(base, 'bg-white/5 text-ink-500 ring-white/10')}><Minus className="size-3.5" /></span>
+      return <span className={cn(base, 'bg-ink-800 text-ink-500 ring-ink-700')}><Minus className="size-3.5" /></span>
     default:
-      return <span className={cn(base, 'bg-ink-900 text-ink-500 ring-white/10')}><span className="size-1.5 rounded-full bg-ink-600" /></span>
+      return <span className={cn(base, 'bg-ink-900 text-ink-500 ring-ink-700')}><span className="size-1.5 rounded-full bg-ink-600" /></span>
   }
 }
 
@@ -82,7 +82,7 @@ function Expander({ open, children }: { open: boolean; children: React.ReactNode
   if (!mounted) return null
   return (
     <div ref={ref} className="origin-top overflow-hidden" style={{ height: 0, opacity: 0 }}>
-      <div className="mt-3 rounded-[20px] bg-white/[0.035] p-4 ring-1 ring-white/[0.04]">{children}</div>
+      <div className="mt-3 rounded-[20px] bg-ink-800 p-4 ring-1 ring-ink-700">{children}</div>
     </div>
   )
 }
@@ -127,7 +127,7 @@ function StageRow({ index, stage, info, isLast }: {
   return (
     <li ref={ref} className="relative flex gap-3.5 pb-1">
       {!isLast && (
-        <span className="absolute left-[13.5px] top-8 bottom-0 w-px bg-white/[0.07]" aria-hidden>
+        <span className="absolute left-[13.5px] top-8 bottom-0 w-px bg-ink-800" aria-hidden>
           <span data-line className={cn('absolute inset-0 origin-top', state === 'done' ? 'bg-gradient-to-b from-accent to-accent-deep/60' : state === 'failed' ? 'bg-bad/50' : 'scale-y-0')} />
         </span>
       )}

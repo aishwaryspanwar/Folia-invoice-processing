@@ -20,9 +20,9 @@ function KV({ rows }: { rows: [string, React.ReactNode][] }) {
 
 function Table({ head, rows, align }: { head: string[]; rows: React.ReactNode[][]; align?: ('l' | 'r')[] }) {
   return (
-    <div className="scrollbar-thin overflow-x-auto rounded-lg ring-1 ring-white/[0.06]">
+    <div className="scrollbar-thin overflow-x-auto rounded-lg ring-1 ring-ink-700">
       <table className="w-full text-[12px]">
-        <thead className="bg-white/[0.03] text-ink-400">
+        <thead className="bg-ink-800 text-ink-400">
           <tr>{head.map((h, i) => <th key={h} className={cn('px-2.5 py-1.5 font-medium', align?.[i] === 'r' ? 'text-right' : 'text-left')}>{h}</th>)}</tr>
         </thead>
         <tbody className="divide-y divide-white/[0.04]">
@@ -68,8 +68,8 @@ export function StagePayload({ stage, payload }: { stage: StageKey; payload: Rec
       return (
         <div className="space-y-3">
           <div className="flex flex-wrap gap-1.5 text-[11.5px]">
-            <span className="rounded-md bg-white/5 px-2 py-0.5 text-ink-300">read by: <b className="text-ink-100">{payload.extractor === 'fixture' ? 'saved reading' : payload.extractor}</b></span>
-            <span className="rounded-md bg-white/5 px-2 py-0.5 text-ink-300">cache: <b className="text-ink-100">{payload.cache}</b></span>
+            <span className="rounded-md bg-ink-800 px-2 py-0.5 text-ink-300">read by: <b className="text-ink-100">{payload.extractor === 'fixture' ? 'saved reading' : payload.extractor}</b></span>
+            <span className="rounded-md bg-ink-800 px-2 py-0.5 text-ink-300">cache: <b className="text-ink-100">{payload.cache}</b></span>
             {(payload.attempts ?? []).filter((a: any) => !a.ok).map((a: any) => (
               <span key={a.extractor} className="rounded-md bg-bad/10 px-2 py-0.5 text-bad" title={a.error}>{a.extractor} failed → fell back</span>
             ))}
@@ -95,7 +95,7 @@ export function StagePayload({ stage, payload }: { stage: StageKey; payload: Rec
             <li key={c.name} className="flex items-start gap-2 text-[12px]">
               <span className="mt-0.5"><Tick ok={c.passed} /></span>
               <span className={cn(c.passed === false ? 'text-ink-100' : 'text-ink-300')}>
-                <span className="mr-1.5 rounded bg-white/5 px-1 text-[10px] uppercase tracking-wider text-ink-400">{c.group}</span>
+                <span className="mr-1.5 rounded bg-ink-800 px-1 text-[10px] uppercase tracking-wider text-ink-400">{c.group}</span>
                 {c.detail}
               </span>
             </li>
@@ -140,7 +140,7 @@ export function StagePayload({ stage, payload }: { stage: StageKey; payload: Rec
               {payload.candidates.map((c: any) => (
                 <div key={c.po_number} className="flex items-center gap-2 text-[12px]">
                   <span className="w-16 font-mono">{c.po_number}</span>
-                  <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-white/5">
+                  <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-ink-800">
                     <div className="h-full rounded-full bg-accent" style={{ width: `${Math.round(c.score * 100)}%` }} />
                   </div>
                   <span className="w-10 text-right tnum">{c.score.toFixed(2)}</span>
@@ -166,7 +166,7 @@ export function StagePayload({ stage, payload }: { stage: StageKey; payload: Rec
           )}
           <div className="grid grid-cols-3 gap-2 text-[12px]">
             {[['Invoice pre-tax', inr(h.invoice_pretax)], ['PO remaining', inr(h.remaining)], [over ? 'Over by' : 'Headroom', over ? inr(h.over_by) : inr(subMoney(h.remaining, h.invoice_pretax))]].map(([k, v], i) => (
-              <div key={k} className={cn('rounded-lg bg-white/[0.03] p-2', i === 2 && over && !h.within_tolerance && 'bg-bad/10')}>
+              <div key={k} className={cn('rounded-lg bg-ink-800 p-2', i === 2 && over && !h.within_tolerance && 'bg-bad/10')}>
                 <div className="text-ink-400">{k}</div><div className="mt-0.5 font-semibold tnum">{v}</div>
               </div>
             ))}

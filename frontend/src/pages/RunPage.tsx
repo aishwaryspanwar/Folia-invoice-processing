@@ -81,7 +81,7 @@ export function RunPage() {
     return (
       <div className="glass mx-auto mt-10 max-w-lg p-10 text-center">
         <SearchX className="mx-auto size-10 text-ink-500" strokeWidth={1.5} />
-        <h1 className="mt-4 text-[26px] font-light tracking-tight">{validId ? 'This run no longer exists' : 'There is no run at this address'}</h1>
+        <h1 className="mt-4 text-[30px] font-medium tracking-tight">{validId ? 'This run no longer exists' : 'There is no run at this address'}</h1>
         <p className="mt-2 text-[14px] text-ink-400">
           {validId
             ? <>Run #{runId} was cleared, most likely by “Reset demo data”, or the link is wrong.</>
@@ -109,7 +109,7 @@ export function RunPage() {
           <button
             type="button"
             onClick={() => (window.history.state?.idx > 0 ? navigate(-1) : navigate('/dashboard'))}
-            className="grid size-11 place-items-center rounded-full bg-ink-850 text-ink-300 ring-1 ring-white/[0.07] hover:text-white"
+            className="grid size-11 place-items-center rounded-full bg-white text-ink-300 ring-1 ring-ink-700 hover:text-forest"
             aria-label="Back"
             title="Back"
           >
@@ -117,8 +117,8 @@ export function RunPage() {
           </button>
           <div className="min-w-0">
             <div className="flex items-center gap-2">
-              <h1 className="truncate text-[32px] font-light tracking-tight">{run?.vendor_name ?? run?.file_name ?? `Run #${runId}`}</h1>
-              {run?.scenario_id && <span className="rounded-md bg-white/[0.06] px-1.5 py-0.5 font-mono text-[11px] text-ink-300">{run.scenario_id}</span>}
+              <h1 className="truncate text-[30px] font-medium tracking-tight sm:text-[36px]">{run?.vendor_name ?? run?.file_name ?? `Run #${runId}`}</h1>
+              {run?.scenario_id && <span className="rounded-md bg-ink-800 px-1.5 py-0.5 font-mono text-[11px] text-ink-300 ring-1 ring-ink-700">{run.scenario_id}</span>}
             </div>
             <p className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[12.5px] text-ink-400">
               <span>Run #{runId}</span>
@@ -130,7 +130,7 @@ export function RunPage() {
         </div>
         <div className="flex items-center gap-2 text-[12px]">
           {stream.completed ? (
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-white/5 px-3 py-1 text-ink-300">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1 text-ink-300 ring-1 ring-ink-700">
               <History className="size-3.5" /> {replay ? 'Replayed from event log' : 'Completed'}
             </span>
           ) : (
@@ -151,9 +151,9 @@ export function RunPage() {
         <TabsContent value="run" className="focus-visible:outline-none">
           <div className="grid gap-5 xl:grid-cols-[minmax(0,0.95fr)_minmax(0,1.15fr)_minmax(0,1.05fr)]">
             <section className="glass flex h-[calc(100vh-190px)] min-h-[520px] flex-col p-4 xl:sticky xl:top-20">
-              <Suspense fallback={<div className="h-full animate-pulse rounded-xl bg-white/[0.03]" />}>
+              <Suspense fallback={<div className="h-full animate-pulse rounded-xl bg-ink-800" />}>
                 {/* file_url carries the file's hash, so a cached PDF from another run can never be shown */}
-                {detail ? <PdfPreview key={detail.file_url} url={detail.file_url} fileName={run?.file_name ?? 'invoice.pdf'} /> : <div className="h-full animate-pulse rounded-xl bg-white/[0.03]" />}
+                {detail ? <PdfPreview key={detail.file_url} url={detail.file_url} fileName={run?.file_name ?? 'invoice.pdf'} /> : <div className="h-full animate-pulse rounded-xl bg-ink-800" />}
               </Suspense>
             </section>
 
@@ -163,10 +163,10 @@ export function RunPage() {
             </section>
 
             <section className="space-y-4">
-              <div className="glass relative h-[220px] overflow-hidden">
-                <div className="pointer-events-none absolute inset-x-0 bottom-0 h-2/3 bg-[radial-gradient(60%_80%_at_50%_100%,rgb(133_56_253/0.3),transparent_70%)]" />
+              <div className="forest-surface forest-card on-forest relative h-[220px] overflow-hidden">
+                <div className="pointer-events-none absolute inset-x-0 bottom-0 h-2/3 bg-[radial-gradient(60%_80%_at_50%_100%,rgb(178_237_151/0.16),transparent_70%)]" />
                 <ScannerVisual mode={mode} decisionColor={decision ? DECISION_META[decision].color : undefined} className="absolute inset-0" />
-                <div className="pointer-events-none absolute left-4 top-3 text-[11px] font-medium uppercase tracking-[0.14em] text-ink-500">
+                <div className="pointer-events-none absolute left-4 top-3 text-[11px] font-medium uppercase tracking-[0.12em] text-white/60">
                   {mode === 'decided' ? 'Decided' : mode === 'idle' ? 'Waiting' : mode === 'extracting' ? 'Reading document' : mode === 'verifying' ? 'Verifying extraction' : 'Matching against POs & history'}
                 </div>
               </div>

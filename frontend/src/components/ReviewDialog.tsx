@@ -118,7 +118,7 @@ export function ReviewDialog({ invoiceId, action, trigger, onDone }: {
             onChange={(e) => { setReason(e.target.value); setServerError(null) }}
             rows={4}
             placeholder={c.placeholder}
-            className={`mt-2 w-full resize-none rounded-[20px] bg-white/[0.04] px-4 py-3.5 text-sm text-ink-100 ring-1 ring-white/[0.08] placeholder:text-ink-500 focus:outline-none focus:ring-2 ${showError ? 'ring-2 ring-bad/70 focus:ring-bad/70' : 'focus:ring-accent/60'}`}
+            className={`mt-2 w-full resize-none rounded-[20px] bg-ink-800 px-4 py-3.5 text-sm text-ink-100 ring-1 ring-ink-700 placeholder:text-ink-500 focus:outline-none focus:ring-2 ${showError ? 'ring-2 ring-bad/70 focus:ring-bad/70' : 'focus:ring-accent/60'}`}
           />
           <div className="mt-1.5 flex justify-between text-xs text-ink-500">
             <span className={showError ? 'font-medium text-bad' : ''} role={showError ? 'alert' : undefined}>{message}</span>

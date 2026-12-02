@@ -28,10 +28,11 @@ export function PolicyPage() {
   return (
     <div>
       <PageHeader
+        eyebrow="Policy"
         title="Policy"
         muted="as configuration"
         subtitle="Tolerances and thresholds are configuration, not code. They live in policy.yaml, load at startup and drive every rule below. Read-only here; finance owns the file."
-        actions={<span className="inline-flex items-center gap-1.5 rounded-full bg-white/5 px-3 py-1 text-[12px] text-ink-400"><Lock className="size-3" /> read-only</span>}
+        actions={<span className="inline-flex items-center gap-1.5 rounded-full bg-ink-800 px-3 py-1 text-[12px] text-ink-400"><Lock className="size-3" /> read-only</span>}
       />
       <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
         {tiles.map(([k, v, s]) => (
@@ -71,7 +72,7 @@ export function PolicyPage() {
             <CardBody className="space-y-2.5">
               <p className="text-[12.5px] text-ink-400">Every rule runs. The most severe result wins. The LLM never decides.</p>
               {data?.decision_map.map((d) => (
-                <div key={d.severity} className="flex items-center justify-between rounded-lg bg-white/[0.03] px-3 py-2">
+                <div key={d.severity} className="flex items-center justify-between rounded-lg bg-ink-800 px-3 py-2">
                   <span className="flex items-center gap-1.5 text-[12.5px] font-medium">Worst is {sevList(d.severity).map((s) => <SeverityPill key={s} severity={s} />)}</span>
                   <ArrowRight className="size-3.5 text-ink-500" />
                   <DecisionBadge decision={d.decision} />
@@ -82,7 +83,7 @@ export function PolicyPage() {
           <Card>
             <CardHeader><CardTitle>policy.yaml</CardTitle></CardHeader>
             <CardBody>
-              <pre className="scrollbar-thin max-h-[420px] overflow-auto rounded-xl bg-black/40 p-4 font-mono text-[11.5px] leading-relaxed text-ink-300">{data?.raw_yaml}</pre>
+              <pre className="scrollbar-thin max-h-[420px] overflow-auto rounded-xl bg-ink-800 ring-1 ring-ink-700 p-4 font-mono text-[11.5px] leading-relaxed text-ink-300">{data?.raw_yaml}</pre>
             </CardBody>
           </Card>
         </div>

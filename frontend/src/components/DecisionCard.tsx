@@ -31,7 +31,7 @@ function RetryReading({ detail }: { detail: RunDetail }) {
     onError: (e: Error) => toast.error('Could not start a new reading', { description: e.message }),
   })
   return (
-    <div data-reveal className="mt-4 rounded-[20px] bg-white/[0.04] p-4 ring-1 ring-white/[0.08]">
+    <div data-reveal className="mt-4 rounded-[18px] bg-ink-800 p-4 ring-1 ring-ink-700">
       <p className="text-[13px] leading-relaxed text-ink-200">
         {busy
           ? 'The AI reading service was busy when this invoice arrived. Nothing is wrong with the file, so reading it again usually works.'
@@ -47,8 +47,8 @@ function RetryReading({ detail }: { detail: RunDetail }) {
 /** Von Restorff: the one reason that drove the decision is visually distinct from the rest. */
 function RuleItem({ r, lead }: { r: RuleResult; lead?: boolean }) {
   return (
-    <li className={cn('tile p-3.5', lead && 'bg-accent/[0.09] ring-1 ring-accent/50 shadow-[0_0_30px_-12px_rgb(133_56_253/0.8)]')}>
-      {lead && <p className="mb-2 text-[10.5px] font-semibold uppercase tracking-[0.14em] text-accent-soft">Main reason</p>}
+    <li className={cn('tile p-3.5', lead && 'bg-lime-soft/70 ring-1 ring-pine/40')}>
+      {lead && <p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.12em] text-pine-deep">Main reason</p>}
       <div className="flex items-center gap-2">
         <SeverityPill severity={r.severity} />
         <span className="font-mono text-[11px] text-ink-500">{r.code}</span>
@@ -98,14 +98,14 @@ export function DecisionCard({ detail, pendingLabel }: { detail: RunDetail | und
       .fromTo('[data-glow]', { opacity: 0.95, scale: 0.7 }, { opacity: 0, scale: 1.25, duration: 1.1, ease: EASE.out }, 0.55)
       .fromTo('[data-reveal]', { opacity: 0, y: 12 }, { opacity: 1, y: 0, duration: DUR.medium, stagger: 0.07, ease: EASE.out }, 0.7)
     if (decision === 'REJECTED') tl.add(() => shake(ref.current!, 9), 0.58)
-    if (decision === 'APPROVED') tl.add(() => burst(stamp, { color: '#2ed47a' }), 0.6)
-    if (decision === 'APPROVED_WITH_NOTE') tl.add(() => burst(stamp, { color: '#fbbf24', count: 10, spread: 80 }), 0.6)
+    if (decision === 'APPROVED') tl.add(() => burst(stamp, { color: '#397b68' }), 0.6)
+    if (decision === 'APPROVED_WITH_NOTE') tl.add(() => burst(stamp, { color: '#e2b33c', count: 10, spread: 80 }), 0.6)
   }, { dependencies: [ready, decision], scope: ref })
 
   if (!ready) {
     return (
       <div className="glass flex flex-col items-center justify-center gap-3 p-8 text-center">
-        <div className="size-10 animate-spin rounded-full border-2 border-white/10 border-t-accent" />
+        <div className="size-10 animate-spin rounded-full border-2 border-ink-700 border-t-pine" />
         <p className="text-sm font-medium text-ink-200">Awaiting decision</p>
         <p className="text-xs text-ink-500">{pendingLabel}</p>
       </div>
@@ -124,6 +124,8 @@ export function DecisionCard({ detail, pendingLabel }: { detail: RunDetail | und
 
   return (
     <div ref={ref} className="glass relative overflow-hidden">
+      {/* the outcome in colour at a glance: lime→pine approved, amber note, orange review, red rejected */}
+      <div aria-hidden className="h-1.5" style={{ background: decision === 'APPROVED' ? 'linear-gradient(90deg, #b2ed97, #397b68)' : meta.color }} />
       <div data-glow className="pointer-events-none absolute inset-0 opacity-0" style={{ background: `radial-gradient(400px 200px at 50% 0%, ${meta.color}55, transparent 70%)` }} />
       <div className="relative p-5">
         <div className="flex items-start justify-between gap-3">
@@ -135,7 +137,7 @@ export function DecisionCard({ detail, pendingLabel }: { detail: RunDetail | und
           </div>
           <div className="text-right">
             <p className="label">Invoice total</p>
-            <p className="mt-1 text-[30px] font-light tracking-tight tnum">{inr(detail!.run.total)}</p>
+            <p className="mt-1 font-display text-[32px] font-medium tracking-tight tnum">{inr(detail!.run.total)}</p>
           </div>
         </div>
 
@@ -158,14 +160,14 @@ export function DecisionCard({ detail, pendingLabel }: { detail: RunDetail | und
           </div>
         </div>
 
-        <div data-reveal className="mt-3 rounded-[20px] bg-accent/[0.12] p-4 ring-1 ring-accent/25">
-          <p className="label mb-1 flex items-center gap-1.5 text-accent-soft"><ArrowRight className="size-3" /> Next action</p>
+        <div data-reveal className="mt-3 rounded-[18px] bg-lime-soft p-4 ring-1 ring-pine/20">
+          <p className="label mb-1 flex items-center gap-1.5 !text-pine-deep"><ArrowRight className="size-3" /> Next action</p>
           <p className="text-[13px] leading-relaxed text-ink-100">{detail!.run.next_action}</p>
         </div>
 
         {detail!.run.retry_of && (
           <p data-reveal className="mt-3 flex items-center gap-1.5 text-[12px] text-ink-500">
-            <Link2 className="size-3.5" /> A new reading of <Link to={`/runs/${detail!.run.retry_of}`} className="text-accent-soft hover:text-white">run #{detail!.run.retry_of}</Link>, whose reading failed.
+            <Link2 className="size-3.5" /> A new reading of <Link to={`/runs/${detail!.run.retry_of}`} className="font-medium text-pine-deep hover:text-forest">run #{detail!.run.retry_of}</Link>, whose reading failed.
           </p>
         )}
 
@@ -191,8 +193,8 @@ export function DecisionCard({ detail, pendingLabel }: { detail: RunDetail | und
         {detail!.reviews.length > 0 && (
           <div data-reveal className="mt-4 space-y-2">
             {detail!.reviews.map((r) => (
-              <div key={r.ts} className="flex gap-2.5 rounded-xl bg-white/[0.03] p-3 text-[12.5px]">
-                <UserCheck className="mt-0.5 size-4 shrink-0 text-accent" />
+              <div key={r.ts} className="flex gap-2.5 rounded-xl bg-ink-800 p-3 text-[12.5px]">
+                <UserCheck className="mt-0.5 size-4 shrink-0 text-pine" />
                 <div>
                   <p className="text-ink-100"><b className="capitalize">{r.action}</b> by {r.reviewer} · <span className="text-ink-400">{timeAgo(r.ts)}</span></p>
                   <p className="mt-0.5 text-ink-300">“{r.reason}”</p>
@@ -203,7 +205,7 @@ export function DecisionCard({ detail, pendingLabel }: { detail: RunDetail | und
         )}
       </div>
 
-      <div className="relative border-t border-white/[0.06] p-5">
+      <div className="relative border-t border-ink-700 p-5">
         {grouped.length === 0 ? (
           <p data-reveal className="text-[13px] text-ink-300">No issues found.</p>
         ) : (

@@ -274,7 +274,7 @@ All timing and easing comes from one module, [frontend/src/lib/motion.ts](fronte
 | **Doherty threshold (< 400 ms)** | Run buttons show "Starting…" instantly, run details prefetch when you hover a dashboard row, and review decisions update the queue optimistically (rolled back if the server refuses). |
 | **Fitts's law** | Whole scenario cards and run rows are the click targets. Approve and Reject are large, full-width buttons directly under the reason. |
 | **Hick's law** | A held invoice shows two choices, Approve or Reject. The rare Override is demoted to a quiet link. A "Next up" marker removes the "which scenario now?" decision. |
-| **Von Restorff effect** | The reason that drove the decision is singled out as "Main reason" with a violet outline. Fraud flags, edge-case cards and "Next up" stand apart visually. |
+| **Von Restorff effect** | The reason that drove the decision is singled out as "Main reason" with a pine outline on a soft lime tile. Fraud flags, edge-case cards and "Next up" stand apart visually. |
 | **Frequency of use** | Keys 1–5 jump between pages, the review count sits on the nav, and the next demo scenario is surfaced. |
 
 **Not applied, on purpose.** Rubber banding is resistance when you drag or scroll past a boundary. Folia has no draggable or bounded-scroll interactions where it would mean anything, and faking one would add motion without purpose. Native overscroll already provides it where the platform does.

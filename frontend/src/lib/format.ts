@@ -43,11 +43,14 @@ export function subMoney(a: string | null | undefined, b: string | null | undefi
   return fromPaise(toPaise(a) - toPaise(b))
 }
 
+/** Fills for charts, meters and the 3D scene (not text: text uses the darker status tokens). */
+export const FILL = { ok: '#397b68', okLight: '#9fde82', note: '#e2b33c', review: '#ee8a2f', bad: '#dc4b57', track: '#e4e9e3' }
+
 export const DECISION_META: Record<Decision, { label: string; short: string; color: string; text: string; bg: string; ring: string }> = {
-  APPROVED: { label: 'Approved', short: 'Approved', color: '#2ed47a', text: 'text-ok', bg: 'bg-ok/10', ring: 'ring-ok/30' },
-  APPROVED_WITH_NOTE: { label: 'Approved with note', short: 'With note', color: '#fbbf24', text: 'text-note', bg: 'bg-note/10', ring: 'ring-note/30' },
-  NEEDS_REVIEW: { label: 'Needs review', short: 'Review', color: '#fb923c', text: 'text-review', bg: 'bg-review/10', ring: 'ring-review/30' },
-  REJECTED: { label: 'Rejected', short: 'Rejected', color: '#ff4d5e', text: 'text-bad', bg: 'bg-bad/10', ring: 'ring-bad/30' },
+  APPROVED: { label: 'Approved', short: 'Approved', color: FILL.ok, text: 'text-ok', bg: 'bg-ok/10', ring: 'ring-ok/30' },
+  APPROVED_WITH_NOTE: { label: 'Approved with note', short: 'With note', color: FILL.note, text: 'text-note', bg: 'bg-note/10', ring: 'ring-note/30' },
+  NEEDS_REVIEW: { label: 'Needs review', short: 'Review', color: FILL.review, text: 'text-review', bg: 'bg-review/10', ring: 'ring-review/30' },
+  REJECTED: { label: 'Rejected', short: 'Rejected', color: FILL.bad, text: 'text-bad', bg: 'bg-bad/10', ring: 'ring-bad/30' },
 }
 
 export const SEVERITY_META: Record<Severity, { label: string; text: string; bg: string; dot: string; rank: number }> = {

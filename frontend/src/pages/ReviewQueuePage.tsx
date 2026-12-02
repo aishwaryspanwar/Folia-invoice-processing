@@ -37,6 +37,7 @@ export function ReviewQueuePage() {
   return (
     <div>
       <PageHeader
+        eyebrow="Review"
         title="Review"
         muted="queue"
         subtitle="Invoices the system would not pay on its own. Sorted by risk (fraud flags first), then value. Every action needs a reason and lands in the audit trail."
@@ -80,8 +81,8 @@ export function ReviewQueuePage() {
                 </li>
               ))}
             </ul>
-            <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-white/[0.06] pt-4">
-              <p className="max-w-3xl text-[12.5px] text-ink-300"><span className="text-accent">Next:</span> {item.next_action}</p>
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-ink-700 pt-4">
+              <p className="max-w-3xl text-[12.5px] text-ink-300"><span className="font-medium text-pine-deep">Next:</span> {item.next_action}</p>
               <div className="flex gap-2">
                 {item.run_id && (
                   <Link to={`/runs/${item.run_id}`} className={buttonVariants({ variant: 'ghost', size: 'sm' })}>Open run <ArrowRight className="!size-3.5" /></Link>
