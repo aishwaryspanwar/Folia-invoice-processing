@@ -73,6 +73,10 @@ export function RunPage() {
     },
   })
   const notFound = !validId || (error instanceof ApiError && error.status === 404)
+  const tabName = detail?.run.vendor_name ?? detail?.run.file_name
+  useEffect(() => {
+    document.title = notFound ? 'Run not found | Folia' : `${tabName ? `${tabName}, ` : ''}Run #${runId} | Folia`
+  }, [notFound, tabName, runId])
   // only open the live stream once we know the run exists
   const stream = useRunStream(detail && !notFound ? runId : null)
 

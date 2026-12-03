@@ -203,19 +203,21 @@ export function ProcessPage() {
         <div data-parallax="0.35" className="pointer-events-none absolute -top-[var(--header-h)] bottom-0 left-1/2 w-screen -translate-x-1/2">
           <FoliageBackdrop className="inset-0" />
         </div>
-        <div data-parallax="-0.18" className="on-forest relative text-white">
-          <div className="max-w-3xl">
-            <h1 className="text-[44px] font-medium leading-[1.0] sm:text-[60px] lg:text-[72px]">
-              <MaskedLine>Every invoice,</MaskedLine>
-              <MaskedLine>from PDF to decision</MaskedLine>
-              <span data-line-accent className="block">
-                <MaskedLine className="font-serif font-normal italic tracking-normal text-lime">you can explain.</MaskedLine>
-              </span>
-            </h1>
-            <p data-hero-rise className="mt-6 max-w-lg text-[17px] leading-relaxed text-white/75">
+        {/* two columns on wide screens: the headline on the left, the line and the one action on the right,
+            sitting on the headline's last line; stacked on phones and tablets */}
+        <div data-parallax="-0.18" className="on-forest relative grid gap-y-8 text-white lg:grid-cols-[auto_minmax(0,1fr)] lg:items-end lg:gap-x-14">
+          <h1 className="text-[44px] font-medium leading-[1.0] sm:text-[60px] lg:whitespace-nowrap lg:text-[60px] xl:text-[76px]">
+            <MaskedLine>Every invoice,</MaskedLine>
+            <MaskedLine>from PDF to decision</MaskedLine>
+            <span data-line-accent className="block">
+              <MaskedLine className="font-serif font-normal italic tracking-normal text-lime">you can explain.</MaskedLine>
+            </span>
+          </h1>
+          <div className="w-full max-w-md lg:mb-3 lg:justify-self-end">
+            <p data-hero-rise className="text-[17px] leading-relaxed text-white/80 lg:text-[19px]">
               AI reads it. Rules decide. People handle the rest.
             </p>
-            <div data-hero-rise className="mt-10 max-w-md"><Dropzone /></div>
+            <div data-hero-rise className="mt-8"><Dropzone /></div>
           </div>
         </div>
       </section>

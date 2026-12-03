@@ -16,6 +16,15 @@ import { cn, prefersReducedMotion } from '@/lib/utils'
 
 const FOLIAGE_PAGES = ['/dashboard', '/review', '/ledger', '/policy']
 
+// the browser tab: the page's name first, so tabs stay tellable apart when they are narrow
+const TITLES: Record<string, string> = {
+  '/': 'Folia | Invoice decisions you can explain',
+  '/dashboard': 'Dashboard | Folia',
+  '/review': 'Review queue | Folia',
+  '/ledger': 'PO ledger | Folia',
+  '/policy': 'Policy | Folia',
+}
+
 const NAV = [
   { to: '/', label: 'Process', end: true },
   { to: '/dashboard', label: 'Dashboard' },
@@ -114,6 +123,10 @@ export function Layout() {
     ro.observe(document.body) // the page growing tall enough to need a scrollbar changes its width
     return () => ro.disconnect()
   }, [])
+  useEffect(() => {
+    // run pages set their own title (vendor and run number) once the run has loaded
+    if (!loc.pathname.startsWith('/runs/')) document.title = TITLES[loc.pathname] ?? 'Page not found | Folia'
+  }, [loc.pathname])
   useSmoothScroll()
   useScrollRevealAll(main)
   useParallaxAll(main)

@@ -102,6 +102,9 @@ def spa(full_path: str) -> FileResponse:
     candidate = (dist / full_path).resolve()
     if full_path and candidate.is_file() and dist.resolve() in candidate.parents:
         return FileResponse(candidate)
+    # a missing file (favicon.ico, an old chunk) is a 404, never the app page served as an image or script
+    if "." in full_path.rsplit("/", 1)[-1]:
+        raise HTTPException(404, "Not found")
     index = dist / "index.html"
     if not index.exists():
         raise HTTPException(404, "Frontend not built. Run `npm run build` in /frontend")
