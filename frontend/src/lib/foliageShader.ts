@@ -144,11 +144,15 @@ export function startFoliage(canvas: HTMLCanvasElement, reducedMotion: boolean):
   let raf = 0
   let visible = true
 
-  // the image is soft by design, so 1x resolution is plenty and keeps the GPU cost low
+  // the image is a soft blur by design: half resolution (the browser scales it up) and about 30 fps look the
+  // same and cost a fraction of the GPU time, which matters now it can sit behind whole pages for hours
+  const RES = 0.5
+  const FRAME_MS = 1000 / 30
+  let lastDraw = 0
   const draw = () => {
     if (!ready || gl.isContextLost()) return
-    const w = Math.max(1, Math.round(canvas.clientWidth))
-    const h = Math.max(1, Math.round(canvas.clientHeight))
+    const w = Math.max(1, Math.round(canvas.clientWidth * RES))
+    const h = Math.max(1, Math.round(canvas.clientHeight * RES))
     if (canvas.width !== w || canvas.height !== h) {
       canvas.width = w
       canvas.height = h
@@ -168,7 +172,7 @@ export function startFoliage(canvas: HTMLCanvasElement, reducedMotion: boolean):
     time += dt
     mouse.x += (target.x - mouse.x) * 0.06
     mouse.y += (target.y - mouse.y) * 0.06
-    draw()
+    if (now - lastDraw >= FRAME_MS) { lastDraw = now; draw() }
     if (visible && !document.hidden) raf = requestAnimationFrame(frame)
   }
 

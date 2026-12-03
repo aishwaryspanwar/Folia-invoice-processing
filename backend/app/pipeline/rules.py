@@ -26,6 +26,7 @@ class RuleContext:
     extraction_ok: bool = True
     extraction_error: str | None = None
     extraction_busy: bool = False  # failed only because the AI service was temporarily busy
+    not_read_duplicate: bool = False  # the exact file is already on record, so it was not read again
     verification: dict[str, Any] = field(default_factory=dict)
     inv: NormInvoice | None = None
     vendor_res: dict[str, Any] = field(default_factory=dict)
@@ -52,6 +53,9 @@ def _m(v: str | Decimal | None) -> str:
 
 # ---------------------------------------------------------------------------------------------
 def r00_extraction(c: RuleContext) -> RuleResult:
+    if c.not_read_duplicate:
+        return _r("R00", I, "Not read again",
+                  "This exact file is already on record, so it was not sent to the AI reader a second time.")
     if not c.extraction_ok and c.extraction_busy:
         return _r("R00", H, "AI reading service busy",
                   "The AI service that reads invoices was temporarily busy, so this invoice hasn't been read yet. "
@@ -268,6 +272,18 @@ def r12_balance(c: RuleContext) -> RuleResult:
               f"{po['po_number']}{already}. {_m(after)} will remain after this invoice.", **h)
 
 
+def _status(status: str | None) -> str:
+    return (status or "processed").replace("_", " ")
+
+
+def _earlier_facts(m: dict[str, Any]) -> str:
+    """' (dated X, total Y)' with only the facts that exist; never a raw None or a lone dash."""
+    facts = [f"dated {m['invoice_date']}" if m.get("invoice_date") else "",
+             f"total {_m(m['total'])}" if m.get("total") else ""]
+    facts = [f for f in facts if f]
+    return f" ({', '.join(facts)})" if facts else "; the earlier copy has not been read yet"
+
+
 def r13_duplicate(c: RuleContext) -> RuleResult:
     d = c.dup or {}
     pol = c.policy.duplicates
@@ -276,12 +292,13 @@ def r13_duplicate(c: RuleContext) -> RuleResult:
     m = d.get("match") or {}
     if d.get("tier") in (1, 2):
         if d["tier"] == 1:
-            why = f"This is the exact same file as {m.get('invoice_no')}"
+            name = m.get("invoice_no") or f"the one in run #{m.get('run_id')}"
+            why = f"This is the exact same file as {name}"
         else:
             why = (f"Invoice number '{c.inv.invoice_no if c.inv else ''}' is a cosmetic variant of {m.get('invoice_no')} "
                    f"(both reduce to '{c.inv.invoice_no_norm if c.inv else ''}')")
         return _r("R13", B, "Duplicate invoice",
-                  f"{why}, which was already {m.get('status')} (dated {m.get('invoice_date')}, total {_m(m.get('total'))}). "
+                  f"{why}, which was already {_status(m.get('status'))}{_earlier_facts(m)}. "
                   "Paying it would pay the vendor twice.", tier=d["tier"], match=m)
     score = Decimal(str(d.get("score", 0)))
     if score >= pol.fuzzy_block_score:
@@ -380,5 +397,8 @@ CATALOGUE = [
 
 def run_rules(c: RuleContext) -> list[RuleResult]:
     if not c.extraction_ok or c.inv is None:
-        return [r00_extraction(c)]
+        # nothing was read, so only the checks that need no fields: extraction itself, and the same file
+        # (by SHA-256, found at ingest) having been submitted before
+        same_file = [r13_duplicate(c)] if (c.dup or {}).get("tier") == 1 else []
+        return [r00_extraction(c), *same_file]
     return [rule(c) for rule in RULES]

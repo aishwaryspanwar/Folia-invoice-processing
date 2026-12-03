@@ -27,7 +27,7 @@ from ..policy import get_policy
 from ..schemas import Decision, RuleResult, Severity
 from . import billing
 from .decide import decide, next_action
-from .duplicates import check_duplicates
+from .duplicates import check_duplicates, file_duplicate
 from .explain import llm_summary, template_summary
 from .extract.cache import extract_with_cache
 from .ingest import ingest
@@ -117,11 +117,11 @@ def _run(run_id: int, delay_ms: int | None) -> str | None:
         st: dict[str, Any] = {}
         ctx = RuleContext(policy=policy, today=settings.today())
         extra_results: list[RuleResult] = []
-        broken = {"flag": False}
+        broken: dict[str, Any] = {"flag": False}
 
         def stage(key: str, fn: Callable[[], tuple[str, dict[str, Any]] | None], always: bool = False) -> None:
             if broken["flag"] and not always:
-                ev.emit(key, "stage_skipped", "Skipped: an earlier stage could not complete")
+                ev.emit(key, "stage_skipped", broken.get("why") or "Skipped: an earlier stage could not complete")
                 return
             ev.emit(key, "stage_started", f"{STAGE_LABEL[key]}…")
             if delay:
@@ -150,6 +150,11 @@ def _run(run_id: int, delay_ms: int | None) -> str | None:
             info = ingest(Path(run.file_path))
             st["ingest"] = info
             run.file_hash = info["file_hash"]
+            # the same file uploaded again: flag it now, so the duplicate rule fires even if reading fails below
+            same = file_duplicate(s, info["file_hash"], {run_id} | ({run.retry_of} if run.retry_of else set()))
+            if same:
+                ctx.dup = same
+                info["duplicate_of_run"] = same["match"]["run_id"]
             run.doc_kind = info["doc_kind"]
             s.add(run)
             s.commit()
@@ -166,6 +171,28 @@ def _run(run_id: int, delay_ms: int | None) -> str | None:
 
         # 2. extract ------------------------------------------------------------------------
         def do_extract() -> tuple[str, dict[str, Any]] | None:
+            if (ctx.dup or {}).get("tier") == 1:
+                # the exact file is already on record: never pay for a second reading (no Gemini call).
+                # Reject it as a duplicate, carrying over whatever the earlier run already read.
+                m = ctx.dup["match"]
+                earlier = s.get(Invoice, m["invoice_id"])
+                earlier_run = s.get(Run, m["run_id"]) if m.get("run_id") else None
+                st["copied_from"] = earlier
+                run.extractor_used = "none"
+                if earlier_run is not None:
+                    run.vendor_name = earlier_run.vendor_name
+                    run.invoice_no = earlier_run.invoice_no
+                    run.total = earlier_run.total
+                s.add(run)
+                s.commit()
+                ctx.extraction_ok = False
+                ctx.not_read_duplicate = True
+                broken["flag"] = True
+                broken["why"] = "Skipped: this exact file is already on record"
+                where = f"run #{m['run_id']}" if m.get("run_id") else "an earlier invoice"
+                ev.emit("extract", "stage_skipped", f"Not read again: the exact same file is already on record ({where})",
+                        {"duplicate_of_run": m.get("run_id"), "duplicate_of_invoice": m.get("invoice_id")})
+                return None
             res = extract_with_cache(s, Path(run.file_path), st["ingest"]["file_hash"])
             x = res["extraction"]
             run.extractor_used = res["extractor"] or "none"
@@ -294,21 +321,29 @@ def _run(run_id: int, delay_ms: int | None) -> str | None:
             match = st.get("match") or {}
             po = match.get("po")
             total = inv.total if inv else None
-            draft = template_summary(decision, results, vendor["name"] if vendor else (inv.vendor_name if inv else None),
-                                     inv.invoice_no if inv else None, total, po["po_number"] if po else None)
+            prev = st.get("copied_from") if inv is None else None  # an exact re-upload: the earlier reading, if any
+            if prev is not None:  # name the copy by what the earlier run read, not "Unknown vendor (no number)"
+                who, number, amount = run.vendor_name, prev.invoice_no, (Decimal(prev.total) if prev.total else None)
+            else:
+                who = vendor["name"] if vendor else (inv.vendor_name if inv else None)
+                number, amount = (inv.invoice_no if inv else None), total
+            draft = template_summary(decision, results, who, number, amount, po["po_number"] if po else None)
             summary, summary_source = llm_summary(decision, results, draft)
             action = next_action(decision, results, total, vendor["name"] if vendor else None,
                                  inv.due_date.isoformat() if inv and inv.due_date else None)
 
             invoice = Invoice(
-                run_id=run_id, vendor_id=vendor["id"] if vendor else None, po_id=po["id"] if po else None,
-                invoice_no=inv.invoice_no if inv else None, invoice_no_norm=inv.invoice_no_norm if inv else None,
-                invoice_date=inv.invoice_date if inv else None,
-                subtotal=to_str(pretax_amount(inv)) if inv else None,
-                tax=to_str(inv.tax_total) if inv else None, total=to_str(total),
+                run_id=run_id, vendor_id=vendor["id"] if vendor else (prev.vendor_id if prev else None),
+                po_id=po["id"] if po else None,
+                invoice_no=inv.invoice_no if inv else (prev.invoice_no if prev else None),
+                invoice_no_norm=inv.invoice_no_norm if inv else (prev.invoice_no_norm if prev else None),
+                invoice_date=inv.invoice_date if inv else (prev.invoice_date if prev else None),
+                subtotal=to_str(pretax_amount(inv)) if inv else (prev.subtotal if prev else None),
+                tax=to_str(inv.tax_total) if inv else (prev.tax if prev else None),
+                total=to_str(total) if inv else (prev.total if prev else None),
                 file_hash=run.file_hash, decision=decision.value, status=STATUS_FOR[decision],
-                bank_account=inv.bank_account if inv else None,
-                lines_json=line_dicts(inv) if inv else "[]",
+                bank_account=inv.bank_account if inv else (prev.bank_account if prev else None),
+                lines_json=line_dicts(inv) if inv else (prev.lines_json if prev else "[]"),
                 line_matches_json=json.dumps([
                     {"inv_idx": ln["inv_idx"], "po_line_id": ln["po_line_id"], "qty": ln["qty"]}
                     for ln in (st.get("recon") or {}).get("lines", [])

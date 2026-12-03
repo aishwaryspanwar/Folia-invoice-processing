@@ -1,4 +1,4 @@
-import { useRef } from 'react'
+import { useEffect, useRef } from 'react'
 import { Link } from 'react-router-dom'
 import { cn, prefersReducedMotion } from '@/lib/utils'
 
@@ -14,6 +14,8 @@ const DURATION_MS = 350
 export function ScrambleLink({ to, label, arrow, className }: { to: string; label: string; arrow?: boolean; className?: string }) {
   const out = useRef<HTMLSpanElement>(null)
   const running = useRef(false)
+  const raf = useRef(0)
+  useEffect(() => () => cancelAnimationFrame(raf.current), [])
 
   const scramble = () => {
     const el = out.current
@@ -26,10 +28,10 @@ export function ScrambleLink({ to, label, arrow, className }: { to: string; labe
       let s = label.slice(0, fixed)
       for (let i = fixed; i < label.length; i++) s += label[i] === ' ' ? ' ' : CHARS[(Math.random() * CHARS.length) | 0]
       el.textContent = s
-      if (p < 1) requestAnimationFrame(frame)
+      if (p < 1) raf.current = requestAnimationFrame(frame)
       else { el.textContent = label; running.current = false }
     }
-    requestAnimationFrame(frame)
+    raf.current = requestAnimationFrame(frame)
   }
 
   return (

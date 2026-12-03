@@ -41,6 +41,22 @@ def _date_score(a: date | None, b: date | None, window: int) -> float:
     return 1.0 if days <= window else max(0.0, 1.0 - (days - window) / window)
 
 
+def file_duplicate(session: Session, file_hash: str, exclude_run_ids: set[int]) -> dict[str, Any] | None:
+    """Tier 1 on its own, done at ingest: the exact same file (SHA-256) is already on record as a live invoice.
+    It needs no extracted fields, so it still catches a re-upload whose reading failed."""
+    rows = session.exec(select(Invoice).where(Invoice.file_hash == file_hash,
+                                              col(Invoice.status).not_in(["rejected", "superseded"]))
+                        .order_by(col(Invoice.id))).all()
+    for r in rows:
+        if r.run_id is None or r.run_id not in exclude_run_ids:
+            return {"is_duplicate": True, "tier": 1, "score": 1.0, "compared": len(rows),
+                    "match": {"invoice_id": r.id, "invoice_no": r.invoice_no, "total": r.total, "status": r.status,
+                              "run_id": r.run_id, "origin": r.origin,
+                              "invoice_date": r.invoice_date.isoformat() if r.invoice_date else None},
+                    "detail": f"Exact same file was already processed as {r.invoice_no or f'run #{r.run_id}'} ({r.status})"}
+    return None
+
+
 def check_duplicates(
     session: Session, inv: NormInvoice, vendor_id: int | None, file_hash: str, policy: Policy,
     exclude_run_ids: set[int] | None = None,

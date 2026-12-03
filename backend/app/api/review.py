@@ -14,6 +14,7 @@ from ..money import from_str
 from ..pipeline import billing
 from ..pipeline.runner import LEDGER_LOCK, Emitter
 from ..pipeline.short import short_for, short_reason
+from .runs import retry_blocker
 
 router = APIRouter(prefix="/api/review", tags=["review"])
 
@@ -47,6 +48,11 @@ def check_reason(raw: str) -> str:
     return reason
 
 
+def approvable(inv: Invoice) -> bool:
+    """Approving books the invoice against a PO balance: impossible without a read total and a matched PO."""
+    return bool(inv.total) and inv.po_id is not None
+
+
 @router.post("/{invoice_id}")
 def act(invoice_id: int, body: ReviewIn, session: Session = Depends(get_session)) -> dict[str, Any]:
     reason = check_reason(body.reason)
@@ -66,6 +72,9 @@ def _act(session: Session, invoice_id: int, body: ReviewIn, reason: str) -> dict
     if prev not in ALLOWED[body.action]:
         raise HTTPException(409, f"This invoice is {STATUS_WORDS.get(prev, prev)}, so it can't be {PAST[body.action]} now. "
                                  "Refresh to see its current state.")
+    if body.action in ("approve", "override") and not approvable(inv):
+        raise HTTPException(409, "This invoice was never fully read (no total or no matched PO), so it can't be "
+                                 "approved. Re-try reading it, or reject it.")
     new_status = "rejected" if body.action == "reject" else "approved"
     # compare-and-set: the status moves only if it is still what we checked, so exactly one request wins
     # even without the lock (e.g. a second server process)
@@ -114,6 +123,10 @@ def queue(session: Session = Depends(get_session)) -> list[dict[str, Any]]:
             "po_number": po.po_number if po else None, "trust_level": run.trust_level if run else None,
             "summary": run.summary if run else None, "next_action": run.next_action if run else None,
             "short_reason": short_reason(run.decision if run else "NEEDS_REVIEW", rr),
+            # an unread invoice (extraction failed) gets Reject and Re-try reading, never Approve
+            "unread": not i.total or any(r.code == "R00" and r.severity != "PASS" for r in rr),
+            "can_approve": approvable(i),
+            "can_retry": run is not None and retry_blocker(session, run) is None,
             "fraud_flag": fraud, "risk_score": risk,
             "reasons": [{"code": r.code, "severity": r.severity, "title": r.title, "short": short_for(r), "message": r.message}
                         for r in rr],

@@ -1,6 +1,8 @@
-import { useQuery } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useNavigate } from 'react-router-dom'
+import { toast } from 'sonner'
 import gsap from 'gsap'
-import { Check, CheckCircle2, ChevronDown, ShieldAlert } from 'lucide-react'
+import { Check, CheckCircle2, ChevronDown, FileQuestion, RotateCw, ShieldAlert } from 'lucide-react'
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import { CountUp } from '@/components/CountUp'
 import { SeverityPill, TrustMeter } from '@/components/DecisionBadge'
@@ -18,6 +20,13 @@ import { cn, prefersReducedMotion } from '@/lib/utils'
 
 /** Risk as a word: fraud flags first, then holds and amount (the score the queue is sorted by). */
 function RiskChip({ item }: { item: QueueItem }) {
+  if (item.unread) {
+    return (
+      <Tip text="The invoice could not be read, so there is no reliable risk level yet." className="items-center gap-1 rounded-full bg-note/15 px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wider text-note">
+        <FileQuestion className="size-3" /> Unread
+      </Tip>
+    )
+  }
   const tip = `Risk score ${item.risk_score}: fraud flags first, then the number of holds, then the amount.`
   if (item.fraud_flag) {
     return (
@@ -55,6 +64,22 @@ function useDrawer(open: boolean, drawer: React.RefObject<HTMLDivElement | null>
   }, [open, drawer])
 }
 
+/** For an unread invoice: read the same file again; the new run replaces this item when it finishes. */
+function RetryButton({ runId }: { runId: number }) {
+  const nav = useNavigate()
+  const qc = useQueryClient()
+  const m = useMutation({
+    mutationFn: () => api.retryRun(runId),
+    onSuccess: ({ run_id }) => { qc.invalidateQueries({ queryKey: ['queue'] }); nav(`/runs/${run_id}`) },
+    onError: (e: Error) => toast.error('Could not start a new reading', { description: e.message }),
+  })
+  return (
+    <Button variant="secondary" size="sm" onClick={() => m.mutate()} disabled={m.isPending}>
+      <RotateCw /> {m.isPending ? 'Starting' : 'Re-try reading'}
+    </Button>
+  )
+}
+
 function ReviewCard({ item, open, onToggle, onDone }: { item: QueueItem; open: boolean; onToggle: (open: boolean) => void; onDone: () => void }) {
   const card = useRef<HTMLDivElement>(null)
   const drawer = useRef<HTMLDivElement>(null)
@@ -82,7 +107,7 @@ function ReviewCard({ item, open, onToggle, onDone }: { item: QueueItem; open: b
   })
 
   return (
-    <div ref={card} data-item className={cn('glass lift lift-soft overflow-hidden p-5 hover:shadow-[0_18px_40px_-28px_rgb(19_44_36/0.4)]', item.fraud_flag && 'border-bad/30')}>
+    <div ref={card} data-item data-invoice-id={item.invoice_id} className={cn('glass lift lift-soft overflow-hidden p-5 hover:shadow-[0_18px_40px_-28px_rgb(19_44_36/0.4)]', item.fraud_flag && 'border-bad/30')}>
       <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
@@ -90,6 +115,9 @@ function ReviewCard({ item, open, onToggle, onDone }: { item: QueueItem; open: b
             <RiskChip item={item} />
           </div>
           <p className="mt-1.5 text-[14px] text-ink-300">{reason}</p>
+          {item.can_approve === false && (
+            <p className="mt-1 text-[12.5px] text-note">This invoice could not be read, so it can't be approved. Re-try reading or reject it.</p>
+          )}
         </div>
         <p className="text-xl font-semibold tnum">{inr(item.total)}</p>
       </div>
@@ -114,13 +142,17 @@ function ReviewCard({ item, open, onToggle, onDone }: { item: QueueItem; open: b
             onDone={onDone}
             trigger={<Button variant="danger" size="sm" className="hover:bg-bad/20">Reject</Button>}
           />
-          <ReviewDialog
-            invoiceId={item.invoice_id}
-            action="approve"
-            beforeRemove={collapse}
-            onDone={onDone}
-            trigger={<ArrowFillButton data-approve icon={<Check />} className="bg-ok/10 text-ok ring-1 ring-ok/20">Approve</ArrowFillButton>}
-          />
+          {item.can_approve === false ? (
+            item.can_retry && item.run_id && <RetryButton runId={item.run_id} />
+          ) : (
+            <ReviewDialog
+              invoiceId={item.invoice_id}
+              action="approve"
+              beforeRemove={collapse}
+              onDone={onDone}
+              trigger={<ArrowFillButton data-approve icon={<Check />} className="bg-ok/10 text-ok ring-1 ring-ok/20">Approve</ArrowFillButton>}
+            />
+          )}
         </div>
       </div>
 

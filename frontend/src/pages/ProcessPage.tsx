@@ -203,22 +203,21 @@ export function ProcessPage() {
         <div data-parallax="0.35" className="pointer-events-none absolute -top-[var(--header-h)] bottom-0 left-1/2 w-screen -translate-x-1/2">
           <FoliageBackdrop className="inset-0" />
         </div>
-        {/* two columns on wide screens: the headline on the left, the line and the one action on the right,
-            sitting on the headline's last line; stacked on phones and tablets */}
-        <div data-parallax="-0.18" className="on-forest relative grid gap-y-8 text-white lg:grid-cols-[auto_minmax(0,1fr)] lg:items-end lg:gap-x-14">
-          <h1 className="text-[44px] font-medium leading-[1.0] sm:text-[60px] lg:whitespace-nowrap lg:text-[60px] xl:text-[76px]">
+        {/* a soft dark pool behind the centred copy, so it reads over the brightest foliage */}
+        <div aria-hidden className="pointer-events-none absolute left-1/2 top-1/2 h-[80%] w-[min(1100px,100vw)] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[radial-gradient(closest-side,rgb(12_30_25/0.55),transparent)]" />
+        {/* everything centred: the headline, one line, the one action */}
+        <div data-parallax="-0.18" className="on-forest relative mx-auto flex flex-col items-center text-center text-white">
+          <h1 className="text-[44px] font-medium leading-[1.0] sm:text-[60px] lg:text-[76px] xl:text-[88px]">
             <MaskedLine>Every invoice,</MaskedLine>
             <MaskedLine>from PDF to decision</MaskedLine>
             <span data-line-accent className="block">
               <MaskedLine className="font-serif font-normal italic tracking-normal text-lime">you can explain.</MaskedLine>
             </span>
           </h1>
-          <div className="w-full max-w-md lg:mb-3 lg:justify-self-end">
-            <p data-hero-rise className="text-[17px] leading-relaxed text-white/80 lg:text-[19px]">
-              AI reads it. Rules decide. People handle the rest.
-            </p>
-            <div data-hero-rise className="mt-8"><Dropzone /></div>
-          </div>
+          <p data-hero-rise className="mt-7 max-w-xl text-[17px] leading-relaxed text-white/85 lg:text-[19px]">
+            AI reads it. Rules decide. People handle the rest.
+          </p>
+          <div data-hero-rise className="mt-9 w-full max-w-md"><Dropzone /></div>
         </div>
       </section>
 

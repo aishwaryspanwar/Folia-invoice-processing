@@ -125,6 +125,10 @@ export interface QueueItem {
   short_reason?: string | null
   next_action: string | null
   fraud_flag: boolean
+  /** extraction failed: no reliable fields, so no risk level and no Approve */
+  unread?: boolean
+  can_approve?: boolean
+  can_retry?: boolean
   risk_score: number
   reasons: { code: string; severity: Severity; title: string; short?: string; message: string }[]
   created_at: string

@@ -15,6 +15,7 @@ from .decide import PRIORITY
 SHORT_BY_TITLE: dict[str, str] = {
     "AI reading service busy": "AI service busy, try reading again shortly",
     "Extraction failed": "Could not read this invoice automatically",
+    "Not read again": "Same file already on record, not read again",
     "Required fields missing": "Required fields are missing from the invoice",
     "Numbers don't add up": "Line totals or tax do not add up",
     "Arithmetic not checkable": "No line amounts printed to cross-check",

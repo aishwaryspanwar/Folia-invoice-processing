@@ -11,7 +11,7 @@ import { SectionHeader } from '@/components/Meters'
 import { Button } from '@/components/ui/button'
 import { ArrowFillButton } from '@/components/ArrowFillButton'
 import { Dialog, DialogContent, DialogTrigger } from '@/components/ui/dialog'
-import { api } from '@/lib/api'
+import { api, ApiError } from '@/lib/api'
 import { scrollToElement } from '@/lib/smoothScroll'
 import { DECISION_META, ms } from '@/lib/format'
 import type { Decision, SuiteRow } from '@/lib/types'
@@ -81,12 +81,23 @@ export function ScenarioCheck() {
   useEffect(() => {
     if (!suiteId && latest?.id) setSuiteId(latest.id)
   }, [latest, suiteId])
-  const { data: suite } = useQuery({
+  const { data: suite, error: suiteError } = useQuery({
     queryKey: ['suite', suiteId],
     queryFn: () => api.suite(suiteId!),
     enabled: !!suiteId,
-    refetchInterval: (q) => (q.state.data?.status === 'completed' ? false : 400),
+    retry: (n, e) => !(e instanceof ApiError && e.status === 404) && n < 2,
+    refetchInterval: (q) => (q.state.error || q.state.data?.status === 'completed' ? false : 400),
   })
+  // suite results live in server memory: after a server restart the id is gone. That is not an error,
+  // just old results; say so and offer a new run.
+  const [expired, setExpired] = useState(false)
+  useEffect(() => {
+    if (suiteError instanceof ApiError && suiteError.status === 404) {
+      setExpired(true)
+      setSuiteId(null)
+      qc.setQueryData(['suite-latest'], null)
+    }
+  }, [suiteError, qc])
   // /#check (and the old /suite link) lands here, but only once everything above and inside this section has
   // loaded: scrolling earlier gets capped by a still-short page and then pushed down as content arrives
   const { hash } = useLocation()
@@ -119,7 +130,7 @@ export function ScenarioCheck() {
 
   const start = useMutation({
     mutationFn: api.startSuite,
-    onSuccess: ({ suite_id }) => { setSuiteId(suite_id); toast.success('Running all nine scenarios', { description: 'From a clean slate, S1 to S9.' }) },
+    onSuccess: ({ suite_id }) => { setExpired(false); setSuiteId(suite_id); toast.success('Running all nine scenarios', { description: 'From a clean slate, S1 to S9.' }) },
     onError: (e: Error) => toast.error('Could not start suite', { description: e.message }),
   })
   const [confirm, setConfirm] = useState(false)
@@ -204,7 +215,11 @@ export function ScenarioCheck() {
       ) : (
         <div className="glass flex items-center gap-4 px-6 py-5">
           <Play className="size-6 shrink-0 text-accent" />
-          <p className="text-sm text-ink-400"><span className="font-medium text-ink-100">No check run yet.</span> Takes a few seconds.</p>
+          <p className="text-sm text-ink-400">
+            {expired
+              ? <><span className="font-medium text-ink-100">Those results expired</span> when the server restarted. Run again.</>
+              : <><span className="font-medium text-ink-100">No check run yet.</span> Takes a few seconds.</>}
+          </p>
         </div>
       )}
     </section>

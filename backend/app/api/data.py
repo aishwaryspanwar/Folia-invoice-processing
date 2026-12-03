@@ -82,7 +82,6 @@ def stats(session: Session = Depends(get_session)) -> dict[str, Any]:
 
     paid = ("approved", "approved_with_note")
     durations = [r.duration_ms for r in runs if r.duration_ms]
-    pending = session.exec(select(Invoice).where(Invoice.status == "needs_review")).all()
     rule_hits: Counter[str] = Counter()
     rule_meta: dict[str, tuple[str, str]] = {}
     run_ids = [r.id for r in runs]
@@ -93,11 +92,13 @@ def stats(session: Session = Depends(get_session)) -> dict[str, Any]:
                 rule_hits[key] += 1
                 rule_meta.setdefault(key, (rr.title, rr.severity))
     return {
-        "total_runs": len(runs),
+        "total_runs": len(runs),  # every submission, retries included (run-level stats only)
+        # one unit for every count below: the document (one PDF). The four outcomes always add up to it.
         "total_documents": len(docs),
+        "processed": len(docs),
         **{o: by_outcome.get(o, 0) for o in OUTCOME_ORDER},  # approved, approved_with_note, needs_review, rejected
         "approved_by_reviewer": sum(1 for d in docs if d.outcome in paid and not d.auto_approved),
-        "pending_review": len(pending),
+        "pending_review": by_outcome.get("needs_review", 0),  # the same number as the review queue
         "value_auto_approved": to_str(value(lambda d: d.auto_approved)),
         "value_reviewer_approved": to_str(value(lambda d: d.outcome in paid and not d.auto_approved)),
         "value_held": to_str(value(lambda d: d.outcome == "needs_review")),

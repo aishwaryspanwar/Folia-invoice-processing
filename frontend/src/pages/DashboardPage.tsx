@@ -220,7 +220,7 @@ export function DashboardPage() {
           <SegMeter value={(stats?.touchless_rate ?? 0) / 100} segments={34} height={40} className="mt-5" label="Touchless rate" />
           <div className="mt-auto grid grid-cols-3 gap-3 border-t border-ink-700 pt-5">
             {[
-              ['processed', <CountUp key="p" value={stats?.total_runs ?? 0} />],
+              ['processed', <CountUp key="p" value={stats?.total_documents ?? 0} />],
               ['awaiting review', <CountUp key="a" value={stats?.pending_review ?? 0} />],
               ['average time', <CountUp key="t" value={stats?.avg_duration_ms ?? 0} format={(n) => ms(Math.round(n))} />],
             ].map(([k, v]) => (

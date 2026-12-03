@@ -59,7 +59,11 @@ def _call(model: str, timeout_s: float, contents: list[Any]) -> Any:
     config = types.GenerateContentConfig(
         temperature=0, response_mime_type="application/json", response_schema=ExtractedInvoice,
     )
-    return _client(timeout_s).models.generate_content(model=model, contents=contents, config=config)
+    # Hold the client for the whole call. genai.Client closes its HTTP connection in __del__, so writing
+    # _client(t).models.generate_content(...) let the unreferenced client be collected mid-request ("Cannot
+    # send a request, as the client has been closed"). The with-block keeps it alive and closes it after.
+    with _client(timeout_s) as client:
+        return client.models.generate_content(model=model, contents=contents, config=config)
 
 
 class GeminiExtractor:
