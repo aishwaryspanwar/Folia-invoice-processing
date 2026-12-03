@@ -200,40 +200,37 @@ input:focus-visible {
 
 /* ---- micro-interactions (all 150-300 ms, easeOutCubic, transform and opacity only) ---- */
 
-/* text links: the underline grows left to right, an arrow nudges 3px, the colour shifts to Pine (Lime on dark) */
-.link-grow {
-  background-image: linear-gradient(currentColor, currentColor);
-  background-position: 0 100%;
-  background-repeat: no-repeat;
-  background-size: 0% 1px;
-  padding-bottom: 1px;
-  transition: background-size 250ms var(--ease-out-cubic), color 200ms var(--ease-out-cubic);
-}
-.link-grow {
+/* Scramble links (components/ScrambleLink.tsx): the colour shifts to Pine (Lime on dark) and the arrow nudges 3px.
+   The label scramble is the only motion; there is no underline animation. */
+.scramble-link {
   position: relative;
+  transition: color 200ms var(--ease-out-cubic);
 }
-/* a bigger hit area than the text, without moving anything: 44px tall targets on touch screens */
-.link-grow::after {
-  content: "";
-  position: absolute;
-  inset: -12px -6px;
-}
-.link-grow:hover,
-.link-grow:focus-visible {
-  background-size: 100% 1px;
+.scramble-link:hover,
+.scramble-link:focus-visible {
   color: var(--color-pine-deep);
 }
-:is(.on-forest, [data-surface="dark"], .forest-surface) .link-grow:hover,
-:is(.on-forest, [data-surface="dark"], .forest-surface) .link-grow:focus-visible {
-  color: var(--color-lime);
+:is(.on-forest, [data-surface="dark"], .forest-surface) .scramble-link:hover,
+:is(.on-forest, [data-surface="dark"], .forest-surface) .scramble-link:focus-visible {
+  color: #ffffff;
 }
 .link-arrow {
   display: inline-block;
   transition: transform 200ms var(--ease-out-cubic);
 }
-:is(.link-grow, .group):hover .link-arrow,
-:is(.link-grow, .group):focus-visible .link-arrow {
+.scramble-link:hover .link-arrow,
+.scramble-link:focus-visible .link-arrow {
   transform: translateX(3px);
+}
+/* a bigger hit area than the text, without moving anything: 44px tall targets on touch screens */
+.scramble-link::after,
+.tap-area::after {
+  content: "";
+  position: absolute;
+  inset: -12px -6px;
+}
+.tap-area {
+  position: relative;
 }
 
 /* tooltips (components/Tip.tsx): shown on hover and on keyboard focus */

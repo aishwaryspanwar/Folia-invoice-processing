@@ -220,11 +220,14 @@ export function ProcessPage() {
         </div>
       </section>
 
-      <HowItWorks />
-      {/* forest eases into the light page instead of a hard cut */}
-      <div aria-hidden className="relative left-1/2 !mt-0 h-[120px] w-screen -translate-x-1/2 bg-gradient-to-b from-forest to-ink-950" />
+      {/* one block, so the page's vertical spacing never opens a gap between the forest and its fade */}
+      <div className="!mb-6">
+        <HowItWorks />
+        {/* forest eases into the light page instead of a hard cut */}
+        <div aria-hidden className="relative left-1/2 h-[120px] w-screen -translate-x-1/2 bg-gradient-to-b from-forest to-ink-950" />
+      </div>
 
-      <section className="!mt-6">
+      <section>
         <div data-scroll-reveal>
           <SectionHeader
             index={1}

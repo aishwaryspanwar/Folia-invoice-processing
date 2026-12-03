@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { ScrambleLink } from '@/components/ScrambleLink'
 import { Tip } from '@/components/Tip'
 import { DotMatrix } from '@/lib/dotMatrix'
 import { cn, prefersReducedMotion } from '@/lib/utils'
@@ -103,9 +103,7 @@ function StepBody({ i, big }: { i: number; big?: boolean }) {
       <p className="mt-4 text-[16px] leading-relaxed text-white/60">{s.text}</p>
       <Tags tags={s.tags} />
       {s.link && (
-        <Link to={s.link.to} className="link-grow mt-6 inline-flex items-center gap-1.5 text-[14px] font-medium text-lime">
-          {s.link.label} <span aria-hidden className="link-arrow">→</span>
-        </Link>
+        <ScrambleLink to={s.link.to} label={s.link.label} arrow className="mt-6 text-[14px] font-medium text-lime" />
       )}
     </>
   )

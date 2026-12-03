@@ -1,6 +1,6 @@
 import { useGSAP } from '@gsap/react'
 import gsap from 'gsap'
-import { Check, ChevronDown, Loader2, Minus, X } from 'lucide-react'
+import { Check, ChevronDown, Minus, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import type { StageState, StreamState } from '@/lib/sse'
 import type { StageKey } from '@/lib/types'
@@ -40,7 +40,7 @@ function Indicator({ state }: { state: StageState }) {
   const base = 'relative z-10 grid size-7 shrink-0 place-items-center rounded-full ring-1 transition-colors duration-300'
   switch (state) {
     case 'running':
-      return <span className={cn(base, 'pulse-ring bg-accent/15 text-accent ring-accent/60')}><Loader2 className="size-3.5 animate-spin" /></span>
+      return <span className={cn(base, 'bg-accent/15 text-accent ring-accent/60')}><span className="size-2 rounded-full bg-current" /></span>
     case 'done':
       return <span data-pop className={cn(base, 'bg-forest text-lime ring-forest')}><Check className="size-3.5" strokeWidth={3} /></span>
     case 'failed':

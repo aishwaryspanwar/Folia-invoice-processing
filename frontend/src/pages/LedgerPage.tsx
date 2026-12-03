@@ -112,7 +112,7 @@ function POCard({ po }: { po: PO }) {
                   return (
                     <li key={i.invoice_id} className="text-[12.5px]">
                       {i.run_id ? (
-                        <Link to={`/runs/${i.run_id}`} className="flex min-h-8 items-center justify-between rounded-md px-1.5 py-0.5 transition-colors duration-200 hover:bg-ink-800">{row}</Link>
+                        <Link to={`/runs/${i.run_id}`} className="flex min-h-11 items-center justify-between rounded-md sm:min-h-10 px-1.5 py-0.5 transition-colors duration-200 hover:bg-ink-800">{row}</Link>
                       ) : (
                         <div className="flex items-center justify-between px-1.5 py-0.5" title="Seeded history">{row}</div>
                       )}
@@ -145,6 +145,7 @@ export function LedgerPage() {
         title="PO"
         muted="ledger"
         subtitle="What is billed and what is left on each PO."
+        onDark
         label={<Tip text="Only approved invoices use up a PO's balance. Held and rejected ones never do.">All amounts pre-tax</Tip>}
         actions={
           <PillGroup value={filter} onChange={setFilter} options={[{ value: 'active', label: 'Open & over-billed' }, { value: 'all', label: 'All POs' }]} />

@@ -1,8 +1,9 @@
-import { Component, lazy, Suspense, useMemo, type ReactNode } from 'react'
+import { Component, Suspense, useMemo, type ReactNode } from 'react'
+import { lazyWithReload } from '@/lib/lazy'
 import type { ScanMode } from '@/three/ScannerScene'
 import { cn, prefersReducedMotion } from '@/lib/utils'
 
-const ScannerScene = lazy(() => import('@/three/ScannerScene'))
+const ScannerScene = lazyWithReload(() => import('@/three/ScannerScene'))
 
 function hasWebGL(): boolean {
   try {

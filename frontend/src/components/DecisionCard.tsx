@@ -105,7 +105,6 @@ export function DecisionCard({ detail, pendingLabel }: { detail: RunDetail | und
   if (!ready) {
     return (
       <div className="glass flex flex-col items-center justify-center gap-3 p-8 text-center">
-        <div className="size-10 animate-spin rounded-full border-2 border-ink-700 border-t-pine" />
         <p className="text-sm font-medium text-ink-200">Awaiting decision</p>
         <p className="text-xs text-ink-500">{pendingLabel}</p>
       </div>

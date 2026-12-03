@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { ArrowLeft, Clock, Cpu, FileText, History, Radio, SearchX } from 'lucide-react'
-import { lazy, Suspense, useEffect, useState } from 'react'
+import { Suspense, useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { AuditTimeline } from '@/components/AuditTimeline'
 import { DecisionCard } from '@/components/DecisionCard'
@@ -8,16 +8,34 @@ import { SectionHeader } from '@/components/Meters'
 import { PipelineStepper } from '@/components/PipelineStepper'
 import { STAGES } from '@/components/stages'
 import { ScannerVisual } from '@/components/ScannerVisual'
+import { NumericTunnel } from '@/components/NumericTunnel'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { api, ApiError } from '@/lib/api'
 import { DECISION_META, ms } from '@/lib/format'
+import { lazyWithReload } from '@/lib/lazy'
 import { useRunStream } from '@/lib/sse'
 import type { Decision, StageKey } from '@/lib/types'
 import type { ScanMode } from '@/three/ScannerScene'
 
-const PdfPreview = lazy(() => import('@/components/PdfPreview'))
+const PdfPreview = lazyWithReload(() => import('@/components/PdfPreview'))
+
+/** What the tunnel loader says, from the stage the pipeline is really on. */
+function tunnelLabel(current: StageKey | null): string {
+  switch (current) {
+    case null: return 'Queued'
+    case 'ingest':
+    case 'extract': return 'Reading invoice'
+    case 'verify':
+    case 'normalize': return 'Checking numbers'
+    case 'vendor':
+    case 'po_match':
+    case 'reconcile': return 'Matching PO'
+    case 'duplicates': return 'Looking for duplicates'
+    default: return 'Applying rules'
+  }
+}
 
 function modeFor(current: StageKey | null, completed: boolean): ScanMode {
   if (completed) return 'decided'
@@ -63,6 +81,16 @@ export function RunPage() {
   useEffect(() => {
     if (detail && replay === null) setReplay(detail.run.status === 'completed')
   }, [detail, replay])
+
+  // the tunnel loader runs only for a live run; when it completes it fades out into the results
+  const live = replay === false
+  const [tunnelGone, setTunnelGone] = useState(false)
+  useEffect(() => {
+    if (!stream.completed || !live) return
+    const t = window.setTimeout(() => setTunnelGone(true), 500)
+    return () => window.clearTimeout(t)
+  }, [stream.completed, live])
+  const showTunnel = live && !tunnelGone
 
   useEffect(() => {
     if (stream.completed) {
@@ -136,7 +164,7 @@ export function RunPage() {
             </span>
           ) : (
             <span className="inline-flex items-center gap-1.5 rounded-full bg-accent/10 px-3 py-1 font-medium text-accent">
-              <Radio className="size-3.5 animate-pulse" /> Live
+              <Radio className="size-3.5" /> Live
             </span>
           )}
           {stream.error && !stream.completed && <span className="text-note">{stream.error}</span>}
@@ -166,10 +194,16 @@ export function RunPage() {
             <section className="space-y-4">
               <div className="forest-surface forest-card on-forest relative h-[220px] overflow-hidden">
                 <div className="pointer-events-none absolute inset-x-0 bottom-0 h-2/3 bg-[radial-gradient(60%_80%_at_50%_100%,rgb(178_237_151/0.16),transparent_70%)]" />
-                <ScannerVisual mode={mode} decisionColor={decision ? DECISION_META[decision].color : undefined} className="absolute inset-0" />
-                <div className="pointer-events-none absolute left-4 top-3 text-[11px] font-medium uppercase tracking-[0.12em] text-white/60">
-                  {mode === 'decided' ? 'Decided' : mode === 'idle' ? 'Waiting' : mode === 'extracting' ? 'Reading document' : mode === 'verifying' ? 'Verifying extraction' : 'Matching against POs & history'}
-                </div>
+                {showTunnel ? (
+                  <NumericTunnel label={tunnelLabel(stream.current)} done={stream.completed} className="absolute inset-0" />
+                ) : replay !== null && (
+                  <>
+                    <ScannerVisual mode={mode} decisionColor={decision ? DECISION_META[decision].color : undefined} className="absolute inset-0 animate-[fade-in_400ms_ease-out]" />
+                    <div className="pointer-events-none absolute left-4 top-3 text-[11px] font-medium uppercase tracking-[0.12em] text-white/70">
+                      {mode === 'decided' ? 'Decided' : 'Waiting'}
+                    </div>
+                  </>
+                )}
               </div>
               <DecisionCard detail={stream.completed ? detail : undefined} pendingLabel={currentLabel} />
             </section>

@@ -9,6 +9,7 @@ import { DecisionBadge } from '@/components/DecisionBadge'
 import { Ring } from '@/components/Ring'
 import { SectionHeader } from '@/components/Meters'
 import { Button } from '@/components/ui/button'
+import { ArrowFillButton } from '@/components/ArrowFillButton'
 import { Dialog, DialogContent, DialogTrigger } from '@/components/ui/dialog'
 import { api } from '@/lib/api'
 import { scrollToElement } from '@/lib/smoothScroll'
@@ -52,7 +53,7 @@ function Row({ r }: { r: SuiteRow }) {
     >
       <td className="px-4 py-3 font-mono text-[12px] text-ink-400">{r.id}</td>
       <td className="px-4 py-3">
-        {r.run_id ? <Link to={`/runs/${r.run_id}`} className="link-grow font-medium">{r.title}</Link> : <p className="font-medium">{r.title}</p>}
+        {r.run_id ? <Link to={`/runs/${r.run_id}`} className="font-medium transition-colors duration-200 hover:text-pine-deep">{r.title}</Link> : <p className="font-medium">{r.title}</p>}
         {reason && (
           <p className="mt-0.5 line-clamp-1 max-w-xl text-[12px] text-ink-500 opacity-0 transition-opacity duration-200 ease-out-cubic group-hover:opacity-100 group-focus-within:opacity-100 [@media(hover:none)]:opacity-100" title={r.summary ?? undefined}>
             {reason}
@@ -161,9 +162,9 @@ export function ScenarioCheck() {
             </Dialog>
             <Dialog open={confirmRun} onOpenChange={setConfirmRun}>
               <DialogTrigger asChild>
-                <Button variant="primary" size="sm" disabled={!!running || start.isPending}>
-                  {running ? <Ring className="size-4" /> : <Play />} {running ? 'Running' : 'Run all scenarios'}
-                </Button>
+                <ArrowFillButton icon={running ? <Ring className="size-4" /> : <Play />} disabled={!!running || start.isPending} className="btn-lime text-forest">
+                  {running ? 'Running' : 'Run all scenarios'}
+                </ArrowFillButton>
               </DialogTrigger>
               <DialogContent title="Run all nine scenarios?" description="This starts from a clean slate: current runs, reviews and approvals are cleared first, then S1 → S9 run in order.">
                 <div className="flex justify-end gap-2">

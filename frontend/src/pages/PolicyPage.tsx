@@ -58,6 +58,7 @@ export function PolicyPage() {
         title="Policy"
         muted="as configuration"
         subtitle="Tolerances live in policy.yaml, not in code."
+        onDark
         label={<Tip text="Loaded at startup and used by every rule below. Read-only here; finance owns the file."><Lock className="mr-1 size-3" /> read-only</Tip>}
       />
       {!data ? <PolicySkeleton /> : (<>

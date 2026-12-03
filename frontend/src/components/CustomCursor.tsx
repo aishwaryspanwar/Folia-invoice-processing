@@ -78,6 +78,14 @@ export function CustomCursor() {
         if (mode !== 'native') shape('native', { opacity: 0, scale: 0.6 })
         return
       }
+      // scramble links run their own effect: the cursor only grows over them, no frame and no pull
+      if (under.closest('[data-cursor="grow"]')) {
+        toX(px)
+        toY(py)
+        shape('dot', { width: DOT * 2.2, height: DOT * 2.2, borderRadius: DOT * 2.2, opacity: 1, scale: 1 })
+        cursor.dataset.mode = 'dot'
+        return
+      }
       const target = under.closest<HTMLElement>(TARGETS)
       if (target && target.getBoundingClientRect().width < window.innerWidth * 0.9) {
         // frame the element, pulled slightly toward the pointer

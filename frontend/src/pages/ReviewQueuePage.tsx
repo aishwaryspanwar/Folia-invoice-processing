@@ -1,14 +1,15 @@
 import { useQuery } from '@tanstack/react-query'
 import gsap from 'gsap'
-import { ArrowRight, CheckCircle2, ChevronDown, ShieldAlert } from 'lucide-react'
-import { useId, useRef, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Check, CheckCircle2, ChevronDown, ShieldAlert } from 'lucide-react'
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import { CountUp } from '@/components/CountUp'
 import { SeverityPill, TrustMeter } from '@/components/DecisionBadge'
 import { PageHeader } from '@/components/Layout'
 import { Loading, Skeleton } from '@/components/ui/skeleton'
 import { ReviewDialog } from '@/components/ReviewDialog'
 import { Tip } from '@/components/Tip'
+import { ArrowFillButton } from '@/components/ArrowFillButton'
+import { ScrambleLink } from '@/components/ScrambleLink'
 import { Button } from '@/components/ui/button'
 import { api } from '@/lib/api'
 import { addMoney, inr, timeAgo } from '@/lib/format'
@@ -30,10 +31,47 @@ function RiskChip({ item }: { item: QueueItem }) {
   return <Tip text={tip} className={cn('rounded-full px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wider', tone)}>{level} risk</Tip>
 }
 
-function ReviewCard({ item, onDone }: { item: QueueItem; onDone: () => void }) {
+/**
+ * Information Drawer: the Details panel slides open to its measured height and its lines stagger in 40 ms apart;
+ * the chevron turns 180 degrees. One drawer is open at a time (the page holds which), and Esc closes it.
+ */
+function useDrawer(open: boolean, drawer: React.RefObject<HTMLDivElement | null>) {
+  const first = useRef(true)
+  useLayoutEffect(() => {
+    const el = drawer.current
+    if (!el) return
+    const instant = first.current || prefersReducedMotion()
+    first.current = false
+    gsap.killTweensOf(el)
+    if (open) {
+      el.hidden = false
+      if (instant) { gsap.set(el, { height: 'auto' }); return }
+      gsap.fromTo(el, { height: el.offsetHeight === 0 ? 0 : el.offsetHeight }, { height: 'auto', duration: 0.3, ease: 'power2.out' })
+      gsap.fromTo(el.querySelectorAll('[data-line]'), { opacity: 0, y: 6 }, { opacity: 1, y: 0, duration: 0.25, stagger: 0.04, ease: 'power2.out', delay: 0.05 })
+    } else {
+      if (instant) { gsap.set(el, { height: 0 }); el.hidden = true; return }
+      gsap.to(el, { height: 0, duration: 0.25, ease: 'power2.out', onComplete: () => { el.hidden = true } })
+    }
+  }, [open, drawer])
+}
+
+function ReviewCard({ item, open, onToggle, onDone }: { item: QueueItem; open: boolean; onToggle: (open: boolean) => void; onDone: () => void }) {
   const card = useRef<HTMLDivElement>(null)
-  const [open, setOpen] = useState(false)
+  const drawer = useRef<HTMLDivElement>(null)
+  const toggle = useRef<HTMLButtonElement>(null)
   const panel = useId()
+  useDrawer(open, drawer)
+  // Esc closes the open drawer and puts focus back on its button
+  useEffect(() => {
+    if (!open) return
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape' || document.querySelector('[role="dialog"]')) return
+      onToggle(false)
+      toggle.current?.focus()
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [open, onToggle])
   const reason = item.short_reason ?? item.reasons[0]?.title ?? 'Needs a person to check'
 
   // after a decision the card folds away (height and fade, 250 ms) before it leaves the list
@@ -58,14 +96,15 @@ function ReviewCard({ item, onDone }: { item: QueueItem; onDone: () => void }) {
 
       <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
         <button
+          ref={toggle}
           type="button"
-          onClick={() => setOpen(!open)}
+          onClick={() => onToggle(!open)}
           aria-expanded={open}
           aria-controls={panel}
           className="group inline-flex h-11 items-center sm:h-10 gap-1.5 rounded-full px-1 text-[13px] font-medium text-pine-deep"
         >
           Details
-          <ChevronDown className={cn('size-4 transition-transform duration-250 ease-out-cubic', open && 'rotate-180')} />
+          <ChevronDown className={cn('size-4 transition-transform duration-300 ease-out-cubic', open && 'rotate-180')} />
         </button>
         <div className="flex gap-2">
           <ReviewDialog
@@ -73,43 +112,37 @@ function ReviewCard({ item, onDone }: { item: QueueItem; onDone: () => void }) {
             action="reject"
             beforeRemove={collapse}
             onDone={onDone}
-            trigger={<Button variant="danger" size="sm" className="hover:bg-bad/20 hover:ring-bad/30">Reject</Button>}
+            trigger={<Button variant="danger" size="sm" className="hover:bg-bad/20">Reject</Button>}
           />
           <ReviewDialog
             invoiceId={item.invoice_id}
             action="approve"
             beforeRemove={collapse}
             onDone={onDone}
-            trigger={<Button data-approve variant="success" size="sm" className="hover:bg-pine hover:text-white hover:ring-pine">Approve</Button>}
+            trigger={<ArrowFillButton data-approve icon={<Check />} className="bg-ok/10 text-ok ring-1 ring-ok/20">Approve</ArrowFillButton>}
           />
         </div>
       </div>
 
       {/* details: the full explanation, the numbers behind it and the suggested next step */}
-      <div id={panel} className={cn('grid transition-[grid-template-rows,opacity] duration-250 ease-out-cubic', open ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0')} {...({ inert: open ? undefined : '' } as object)}>
-        <div className="min-h-0 overflow-hidden">
-          <div className="mt-3 space-y-4 border-t border-ink-700 pt-4">
-            <dl className="flex flex-wrap gap-x-8 gap-y-2 text-[12.5px]">
-              <div><dt className="text-ink-500">Invoice</dt><dd className="font-mono text-ink-200">{item.invoice_no ?? 'none'}</dd></div>
-              <div><dt className="text-ink-500">PO</dt><dd className="text-ink-200">{item.po_number ?? 'No PO matched'}</dd></div>
-              <div><dt className="text-ink-500">Received</dt><dd className="text-ink-200">{timeAgo(item.created_at)}</dd></div>
-              <div><dt className="text-ink-500">Extraction trust</dt><dd className="mt-0.5"><TrustMeter level={item.trust_level as 'high' | 'medium' | 'low' | null} /></dd></div>
-            </dl>
-            <ul className="space-y-2">
-              {item.reasons.map((r) => (
-                <li key={r.code} className="flex gap-2.5 text-[13px]">
-                  <SeverityPill severity={r.severity} className="mt-0.5 shrink-0 self-start" />
-                  <span className="text-ink-200"><b className="font-semibold">{r.title}.</b> <span className="text-ink-300">{r.message}</span></span>
-                </li>
-              ))}
-            </ul>
-            {item.next_action && <p className="text-[13px] text-ink-300"><span className="font-medium text-pine-deep">Next:</span> {item.next_action}</p>}
-            {item.run_id && (
-              <Link to={`/runs/${item.run_id}`} className="link-grow inline-flex items-center gap-1 text-[13px] font-medium text-ink-300">
-                Open run <ArrowRight className="link-arrow size-3.5" />
-              </Link>
-            )}
-          </div>
+      <div ref={drawer} id={panel} hidden className="h-0 overflow-hidden">
+        <div className="mt-3 space-y-4 border-t border-ink-700 pt-4">
+          <dl data-line className="flex flex-wrap gap-x-8 gap-y-2 text-[12.5px]">
+            <div><dt className="text-ink-500">Invoice</dt><dd className="font-mono text-ink-200">{item.invoice_no ?? 'none'}</dd></div>
+            <div><dt className="text-ink-500">PO</dt><dd className="text-ink-200">{item.po_number ?? 'No PO matched'}</dd></div>
+            <div><dt className="text-ink-500">Received</dt><dd className="text-ink-200">{timeAgo(item.created_at)}</dd></div>
+            <div><dt className="text-ink-500">Extraction trust</dt><dd className="mt-0.5"><TrustMeter level={item.trust_level as 'high' | 'medium' | 'low' | null} /></dd></div>
+          </dl>
+          <ul className="space-y-2">
+            {item.reasons.map((r) => (
+              <li key={r.code} data-line className="flex gap-2.5 text-[13px]">
+                <SeverityPill severity={r.severity} className="mt-0.5 shrink-0 self-start" />
+                <span className="text-ink-200"><b className="font-semibold">{r.title}.</b> <span className="text-ink-300">{r.message}</span></span>
+              </li>
+            ))}
+          </ul>
+          {item.next_action && <p data-line className="text-[13px] text-ink-300"><span className="font-medium text-pine-deep">Next:</span> {item.next_action}</p>}
+          {item.run_id && <p data-line><ScrambleLink to={`/runs/${item.run_id}`} label="Open run" arrow className="text-[13px] font-medium text-ink-300" /></p>}
         </div>
       </div>
     </div>
@@ -119,6 +152,7 @@ function ReviewCard({ item, onDone }: { item: QueueItem; onDone: () => void }) {
 export function ReviewQueuePage() {
   const { data = [], isLoading } = useQuery({ queryKey: ['queue'], queryFn: api.queue, refetchInterval: 5000 })
   const list = useRef<HTMLDivElement>(null)
+  const [openId, setOpenId] = useState<number | null>(null) // only one drawer open at a time
   const total = addMoney(...data.map((d) => d.total))
 
   // after a decision the card leaves; put keyboard focus on the next card instead of the top of the page
@@ -136,9 +170,10 @@ export function ReviewQueuePage() {
         muted="queue"
         subtitle="Invoices that need a person."
         label="Sorted by risk"
+        onDark
         actions={data.length > 0 && (
-          <div className="text-right text-[12.5px] text-ink-400">
-            <span className="text-lg font-semibold text-ink-100"><CountUp value={data.length} duration={0.3} /></span> waiting · <span className="tnum">{inr(total)}</span>
+          <div className="text-right text-[12.5px] text-white/80">
+            <span className="text-lg font-semibold text-white"><CountUp value={data.length} duration={0.3} /></span> waiting · <span className="tnum">{inr(total)}</span>
           </div>
         )}
       />
@@ -165,7 +200,7 @@ export function ReviewQueuePage() {
       <div ref={list} tabIndex={-1} className="space-y-3 focus:outline-none">
         {data.map((item) => (
           <div key={item.invoice_id} data-scroll-reveal>
-            <ReviewCard item={item} onDone={focusNext} />
+            <ReviewCard item={item} open={openId === item.invoice_id} onToggle={(o) => setOpenId(o ? item.invoice_id : null)} onDone={focusNext} />
           </div>
         ))}
       </div>

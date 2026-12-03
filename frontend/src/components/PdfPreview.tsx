@@ -13,12 +13,22 @@ export default function PdfPreview({ url, fileName }: { url: string; fileName: s
   const [pages, setPages] = useState(0)
   const [page, setPage] = useState(1)
 
+  // Render the page at the box's width. The box reserves its scrollbar's space (scrollbar-gutter), so a
+  // scrollbar appearing for a tall page can no longer narrow it, re-render the page, remove the scrollbar and
+  // widen it again in a loop (the page visibly jittered). Tiny changes are ignored and a burst of resizes
+  // (window drag, layout settling) re-renders once, after it stops.
   useEffect(() => {
     const el = wrap.current
     if (!el) return
-    const ro = new ResizeObserver(([entry]) => setWidth(Math.max(240, Math.floor(entry.contentRect.width))))
+    let t = 0
+    const measure = () => {
+      const next = Math.max(240, Math.floor(el.clientWidth))
+      setWidth((w) => (Math.abs(next - w) >= 2 ? next : w))
+    }
+    measure()
+    const ro = new ResizeObserver(() => { window.clearTimeout(t); t = window.setTimeout(measure, 120) })
     ro.observe(el)
-    return () => ro.disconnect()
+    return () => { ro.disconnect(); window.clearTimeout(t) }
   }, [])
 
   return (
@@ -32,7 +42,7 @@ export default function PdfPreview({ url, fileName }: { url: string; fileName: s
           Open <ExternalLink className="size-3" />
         </a>
       </div>
-      <div ref={wrap} className="scrollbar-thin relative min-h-0 flex-1 overflow-auto rounded-[20px] bg-ink-800 ring-1 ring-ink-700 ring-1 ring-ink-700">
+      <div ref={wrap} className="scrollbar-thin relative min-h-0 flex-1 overflow-auto rounded-[20px] bg-ink-800 ring-1 ring-ink-700 [scrollbar-gutter:stable]">
         <Document
           file={url}
           onLoadSuccess={({ numPages }) => setPages(numPages)}

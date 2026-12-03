@@ -31,7 +31,7 @@ export function MoreText({ text, lines = 2, className }: { text: string; lines?:
     <div className={className}>
       <p className={cn(!open && long && clamp)}>{text}</p>
       {long && (
-        <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} className="link-grow mt-1 text-[12.5px] font-medium text-pine-deep">
+        <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} className="tap-area mt-1 text-[12.5px] font-medium text-pine-deep hover:text-forest">
           {open ? 'Less' : 'More'}
         </button>
       )}

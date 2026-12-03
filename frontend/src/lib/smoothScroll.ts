@@ -1,7 +1,11 @@
+import gsap from 'gsap'
+import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import Lenis from 'lenis'
 import 'lenis/dist/lenis.css'
 import { useEffect } from 'react'
 import { prefersReducedMotion } from './utils'
+
+gsap.registerPlugin(ScrollTrigger)
 
 let lenis: Lenis | null = null
 let paused = false // remembered, so a pause requested before Lenis starts still applies
@@ -23,6 +27,8 @@ export function useSmoothScroll() {
       // a Radix dialog locks body scroll (data-scroll-locked); leave wheel events to it then
       prevent: (node) => document.body.hasAttribute('data-scroll-locked') || !!node.closest('[role="dialog"]'),
     })
+    // scrubbed ScrollTriggers (the audit timeline) follow Lenis's eased position, not the raw wheel
+    lenis.on('scroll', ScrollTrigger.update)
     if (paused) lenis.stop()
     return () => {
       lenis?.destroy()

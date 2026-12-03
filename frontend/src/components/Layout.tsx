@@ -8,8 +8,13 @@ import { isTyping, useParallaxAll, useScrollRevealAll } from '@/lib/motion'
 import { CustomCursor } from './CustomCursor'
 import { IntroOverlay } from './IntroOverlay'
 import { FoliaLogoTile } from './Logo'
+import { FoliageBackdrop } from './FoliageBackdrop'
+import { PixelTitle } from './PixelTitle'
+import { ScrambleLink } from './ScrambleLink'
 import { jumpTo, useSmoothScroll } from '@/lib/smoothScroll'
 import { cn, prefersReducedMotion } from '@/lib/utils'
+
+const FOLIAGE_PAGES = ['/dashboard', '/review', '/ledger', '/policy']
 
 const NAV = [
   { to: '/', label: 'Process', end: true },
@@ -140,6 +145,12 @@ export function Layout() {
     <div className="min-h-screen overflow-x-clip">
       <IntroOverlay />
       <CustomCursor />
+      {/* Dashboard, Review, Ledger and Policy sit on the foliage backdrop; their white cards keep every line readable */}
+      {FOLIAGE_PAGES.includes(loc.pathname) && (
+        <div aria-hidden className="pointer-events-none fixed inset-0 -z-10">
+          <FoliageBackdrop className="inset-0" />
+        </div>
+      )}
       {/* On Process the lime nav floats over the hero's foliage backdrop (which runs up behind it); on every other
           page it floats on the light page, over a soft frosted backdrop once content scrolls under it. */}
       <header ref={header} className={cn('sticky top-0 z-40 py-3 transition-colors duration-300', !onHero ? 'bg-ink-950/75 backdrop-blur-xl' : scrolled && 'bg-forest/75 backdrop-blur-xl')}>
@@ -194,7 +205,7 @@ export function Layout() {
           </div>
           <nav aria-label="Footer" className="grid grid-cols-2 gap-x-12 gap-y-2.5 text-[14px] sm:grid-cols-3">
             {NAV.map(({ to, label }) => (
-              <NavLink key={to} to={to} end={to === '/'} className="link-grow self-start text-white/70">{label}</NavLink>
+              <ScrambleLink key={to} to={to} label={label} className="self-start text-white/75" />
             ))}
           </nav>
         </div>
@@ -203,37 +214,26 @@ export function Layout() {
   )
 }
 
-/** Dark pill eyebrow, then a headline whose last words are the serif-italic accent. The title reveals word by word
- * on load (40 ms apart, rising 12 px); the italic accent slides in slightly from the right. */
-export function PageHeader({ eyebrow, title, muted, subtitle, label, actions }: {
+/** Dark pill eyebrow, then a headline whose last words are the serif-italic accent (Pixel Text Fill on load).
+ * `onDark` is for pages over the foliage background: light text, lime accents. */
+export function PageHeader({ eyebrow, title, muted, subtitle, label, actions, onDark }: {
   eyebrow?: string
   title: string
   muted?: string
   subtitle?: React.ReactNode
   label?: React.ReactNode
   actions?: React.ReactNode
+  onDark?: boolean
 }) {
-  const h1 = useRef<HTMLHeadingElement>(null)
-  useLayoutEffect(() => {
-    if (!h1.current || prefersReducedMotion()) return
-    const ctx = gsap.context(() => {
-      gsap.from('[data-word]', { y: 12, opacity: 0, duration: 0.3, ease: 'power2.out', stagger: 0.04 })
-      gsap.from('[data-word-accent]', { x: 16, opacity: 0, duration: 0.3, ease: 'power2.out', delay: title.split(' ').length * 0.04 })
-    }, h1)
-    return () => ctx.revert()
-  }, [title, muted])
   return (
-    <div className="mb-10 flex flex-wrap items-end justify-between gap-4">
+    <div className={cn('mb-10 flex flex-wrap items-end justify-between gap-4', onDark && 'on-forest')}>
       <div data-parallax="-0.1">
-        {eyebrow && <span className="eyebrow mb-4">{eyebrow}</span>}
-        <h1 ref={h1} className="text-[40px] font-medium leading-[1.02] sm:text-[52px] lg:text-[60px]">
-          {title.split(' ').map((w, i) => <span key={i} data-word className="inline-block whitespace-pre">{w}{' '}</span>)}
-          {muted && <span data-word-accent className="inline-block font-serif font-normal italic tracking-normal text-pine-deep">{muted}</span>}
-        </h1>
+        {eyebrow && <span className={cn('eyebrow mb-4', onDark && '!bg-lime !text-forest')}>{eyebrow}</span>}
+        <PixelTitle title={title} accent={muted} onDark={onDark} className={cn('text-[40px] font-medium leading-[1.02] sm:text-[52px] lg:text-[60px]', onDark && 'text-white')} />
         {(subtitle || label) && (
           <div className="mt-4 flex flex-wrap items-center gap-3">
-            {subtitle && <p className="text-[16px] leading-relaxed text-ink-400">{subtitle}</p>}
-            {label && <span className="rounded-full bg-ink-800 px-2.5 py-0.5 text-[12px] font-medium text-ink-300">{label}</span>}
+            {subtitle && <p className={cn('text-[16px] leading-relaxed', onDark ? 'text-white/80' : 'text-ink-400')}>{subtitle}</p>}
+            {label && <span className={cn('inline-flex items-center rounded-full px-2.5 py-0.5 text-[12px] font-medium', onDark ? 'bg-white/12 text-white/85 ring-1 ring-white/15' : 'bg-ink-800 text-ink-300')}>{label}</span>}
           </div>
         )}
       </div>

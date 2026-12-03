@@ -9,6 +9,7 @@ import { createBrowserRouter, Navigate, RouterProvider } from 'react-router-dom'
 import { toast, Toaster } from 'sonner'
 import { Layout } from './components/Layout'
 import { ApiError } from './lib/api'
+import { clearReloadFlag, reloadForNewBuild } from './lib/lazy'
 import { DashboardPage } from './pages/DashboardPage'
 import { LedgerPage } from './pages/LedgerPage'
 import { PolicyPage } from './pages/PolicyPage'
@@ -16,6 +17,11 @@ import { ProcessPage } from './pages/ProcessPage'
 import { ReviewQueuePage } from './pages/ReviewQueuePage'
 import { RunPage } from './pages/RunPage'
 import { NotFoundPage } from './pages/NotFoundPage'
+
+// a chunk preload failed (this tab predates the current build): reload once to get the new one
+window.addEventListener('vite:preloadError', (e) => { if (reloadForNewBuild()) e.preventDefault() })
+// the app loaded fine, so a later stale-chunk error may reload again
+window.setTimeout(clearReloadFlag, 10_000)
 
 let lastErrorToast = 0
 const qc = new QueryClient({

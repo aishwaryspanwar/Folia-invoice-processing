@@ -169,6 +169,7 @@ export function DashboardPage() {
         title="Financial"
         muted="overview"
         subtitle="Every invoice, its outcome and its value."
+        onDark
       />
 
       {!stats ? <DashboardSkeleton /> : (<>
@@ -269,8 +270,8 @@ export function DashboardPage() {
       </>)}
 
       <section ref={recent} className="mt-10 scroll-mt-24">
-        <div data-scroll-reveal className="mb-5 flex flex-wrap items-end justify-between gap-4">
-          <h2 className="text-[36px] font-medium tracking-tight">Recent <span className="font-serif font-normal italic tracking-normal text-pine-deep">runs</span></h2>
+        <div data-scroll-reveal className="on-forest mb-5 flex flex-wrap items-end justify-between gap-4">
+          <h2 className="text-[36px] font-medium tracking-tight text-white">Recent <span className="font-serif font-normal italic tracking-normal text-lime">runs</span></h2>
           <div className="flex flex-wrap items-center gap-2">
             <PillGroup
               value={decision}
